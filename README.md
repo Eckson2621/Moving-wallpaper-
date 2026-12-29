@@ -11,7 +11,6 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - Customers browse without an email/password gate. Admin access is separate and role-protected.
 
 ## Current implementation
-- Supabase project: `atxnwuwdvpkatewpgzft`.
 - Database catalog includes 22 wallpaper categories, 5 African regions, 55 African countries, wallpaper records, time/weather/region motion variants, editorial history/culture records, device trial profiles, subscriptions, payment records and admin roles. RLS is enabled on the public tables.
 - Supabase Edge Functions: `start-trial`, `track-device`, `manage-admin`, `submit-payment`, `review-payment`, `super-admin-dashboard`, and `consume-ai-generation`.
 - MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
@@ -25,7 +24,7 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - Pro Yearly: TSh 25,000 / $19.99 for 365 days.
 - Pro Lifetime: one-time TSh 65,000 / $39.99; no expiry.
 - All Pro plans provide unlimited wallpaper access, unlimited AI quota entitlement, no ads, 4K entitlement and weekly content drops. The 7-day Pro trial starts only when a user taps the Pro trial action and is recorded once per device profile.
-- Airtel Money Lipa Namba: 653740570; recipient ECKSON AMULIKE MWAMPAJA. Customers submit payer phone and Airtel transaction reference. Super Admin must verify the actual Airtel transaction before activating a paid plan; submitting a reference alone never activates access.
+- Manual payment destination is configured privately by the MAMU Super Admin. Payment references must be verified against the actual provider transaction before activating a paid plan.
 - The /super-admin route is a separate Super Admin-only dashboard for registered app devices, subscriptions and payment history. Data is returned by an authenticated Edge Function that checks the super_admin role; RLS also prevents Finance Admins from reading other users' payment/subscription rows.
 - Device totals mean app/device activations that contact the MAMU backend, not exact Google Play / Apple App Store download counts.
 - The AI quota reservation endpoint enforces Free=3/day and Pro=unlimited. A production AI image-generation provider is not connected yet.
@@ -35,7 +34,7 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - **Android:** catalogue selection and private video playback are connected. Native Smart Auto selects time/weather/region variants using optional approximate location and Open-Meteo. Real Tanzania and pan-African scene videos, physical-device battery/performance testing and release signing remain.
 - **iPhone:** a SwiftUI app and XcodeGen project definition exist, with a Photos writer for a pre-paired Live Photo. The actual Live Photo pair encoder, native Supabase catalogue/session integration and physical-device testing remain. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
-- **Payments:** Airtel Money Lipa Namba 653740570 is configured for ECKSON AMULIKE MWAMPAJA. Customers submit a payer phone and transaction reference; Super Admin manually checks the real Airtel transaction before activation. No automated Airtel verification API is connected.
+- **Payments:** Payment destination details are managed privately in MAMU settings. Customers submit a payer phone and transaction reference; Super Admin manually verifies the real transaction before activation. No automated provider verification API is connected.
 - **Deployment:** GitHub branch/PR is still under validation. Do not merge or call production live until CI passes and the Cloudflare Pages deployment is verified.
 - **Security:** service-role/secret keys stay server-side. Admin and payment actions run through authenticated Edge Functions and database routines; no secret key belongs in the browser.
 
