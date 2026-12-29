@@ -49,6 +49,8 @@ export default function App() {
   const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
   const [trial,setTrial] = useState(7);
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
+  const [trialStatus,setTrialStatus] = useState("checking");
+  const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
   const [paymentInfo,setPaymentInfo] = useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo bado hayajawashwa."});
   const [paymentPlan,setPaymentPlan] = useState<"monthly"|"yearly">("monthly");
   const [payerPhone,setPayerPhone] = useState("");
@@ -73,8 +75,9 @@ export default function App() {
         if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
         const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.1.0" } });
         if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
-      } catch { /* browsing remains available if trial service is temporarily offline */ }
-      const [c,w,t,v,p]=await Promise.all([
+        setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
+      } catch { setTrialStatus("unavailable"); /* browsing remains available if trial service is temporarily offline */ }
+      const [c,w,t,v,p,s]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
@@ -86,6 +89,7 @@ export default function App() {
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
       if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
+      if(s.data?.ends_at)setSubscriptionEndsAt(s.data.ends_at);
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
@@ -110,11 +114,12 @@ export default function App() {
   },[locationEnabled,refreshLocalWeather]);
   const submitPayment=async()=>{if(!supabase)return;if(!payerPhone.trim()||!paymentReference.trim()){setPaymentMessage("Jaza namba ya simu uliyolipia na transaction ID.");return}setPaymentSubmitting(true);const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:paymentPlan,payer_phone:payerPhone.trim(),provider_reference:paymentReference.trim()}});setPaymentMessage(error?error.message:(data?.status==="pending_review"?"Ombi lako limepokelewa. Linasubiri uthibitisho wa Finance Admin.":"Ombi limetumwa."));if(!error){setPaymentReference("");}setPaymentSubmitting(false)};
   const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query,mode,lockedId]);
+  const hasPremiumAccess=(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header>
-    <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trial}-day free trial{trialEndsAt?` · ends ${new Date(trialEndsAt).toLocaleDateString()}`:""}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
+    <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
       <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
       <section className="section" id="discover"><div className="heading"><div><span className="eyebrow">THE MOVING WALLPAPER UNIVERSE</span><h2>Choose your <em>feeling.</em></h2><p>Mandhari zinazosogea, hisia zinazobadilika na hadithi za bara letu.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tafuta wallpaper..."/></label></div>
         <div className="motion-controls"><div className="mode-switch"><button className={mode==="smart_auto"?"selected":""} onClick={()=>setMode("smart_auto")}><Sparkles size={14}/> Smart Auto</button><button className={mode==="manual"?"selected":""} onClick={()=>{setMode("manual");setLockedId(null)}}><Moon size={14}/> Manual / Lock</button></div><div className="context-status"><span><Sun size={14}/> {label}</span><span>{weather==="rain"||weather==="storm"?<CloudRain size={14}/>:<Wind size={14}/>} {weather==="unknown"?"Hali ya hewa haijaunganishwa":weather}</span><button onClick={enableLocation}><MapPin size={14}/> {locationEnabled?"Location enabled":"Enable local weather"}</button></div></div>
