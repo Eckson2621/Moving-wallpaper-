@@ -60,7 +60,6 @@ export default function App() {
   const [paymentReference,setPaymentReference] = useState("");
   const [paymentMessage,setPaymentMessage] = useState("");
   const [paymentSubmitting,setPaymentSubmitting] = useState(false);
-  const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{try{window.localStorage.setItem("mamu.mode",mode);if(lockedId)window.localStorage.setItem("mamu.locked-wallpaper",lockedId);else window.localStorage.removeItem("mamu.locked-wallpaper")}catch{}},[mode,lockedId]);
   useEffect(()=>{
@@ -72,7 +71,6 @@ export default function App() {
       if(!currentSession) await supabase.auth.signInAnonymously();
       const {data:{session:activeSession}}=await supabase.auth.getSession();
       if(!active)return;
-      setSessionReady(true);
       try {
         const key = "mamu.device.token.v1";
         let deviceToken = window.localStorage.getItem(key);
