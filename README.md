@@ -17,11 +17,11 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
 - Storage uses a private `mamu-motion` bucket and public `mamu-posters` bucket. Video upload limit is 50 MB; poster limit is 5 MB.
 - Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
-- Android has an initial native `WallpaperService` live-wallpaper engine with continuously animated clouds, light, stars and horizon; users choose it through the Android wallpaper picker.
+- Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and 45-minute signed-URL refresh. It also has a continuously animated fallback with moving clouds, light, stars and water.
 
 ## Platform constraints and remaining work
-- **Android:** the native live wallpaper service is an initial working engine, not yet connected to the full MAMU catalogue or the time/weather/region variant downloader. Real Tanzania and pan-African scene videos, remote signed-media playback, battery/performance testing and release signing remain.
-- **iPhone:** a native SwiftUI/Xcode target and valid paired Live Photo creation/export workflow are still required. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
+- **Android:** catalogue selection and private video playback are connected. Native Smart Auto selection by time/weather/region is not yet connected to the Android engine. Real Tanzania and pan-African scene videos, location/weather permissions, battery/performance testing and release signing remain.
+- **iPhone:** a SwiftUI app and XcodeGen project definition exist, with a Photos writer for a pre-paired Live Photo. The actual Live Photo pair encoder, native Supabase catalogue/session integration and physical-device testing remain. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
 - **Payments:** manual payment requests and finance review are implemented, but payment receiving is deliberately disabled until the Super Admin configures and verifies the recipient details.
 - **Deployment:** GitHub branch/PR is still under validation. Do not merge or call production live until CI passes and the Cloudflare Pages deployment is verified.
