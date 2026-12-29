@@ -3,10 +3,10 @@ package com.eam.mamu
 import android.content.Context
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.currentSessionOrNull
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.signInAnonymously
 import io.github.jan.supabase.functions.Functions
-import io.github.jan.supabase.functions.invoke
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import kotlinx.serialization.json.buildJsonObject
