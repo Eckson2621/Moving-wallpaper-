@@ -52,6 +52,7 @@ export default function App() {
   const [africaContext,setAfricaContext] = useState<AfricaContextItem[]>([]);
   const [africaContextLocation,setAfricaContextLocation] = useState<{country_code:string|null;region_slug:string|null;locality_label:string|null}|null>(null);
   const [africaContextUpdatedAt,setAfricaContextUpdatedAt] = useState<string|null>(null);
+  const africaCountryNames: Record<string,string> = { TZ:"Tanzania",KE:"Kenya",UG:"Uganda",RW:"Rwanda",BI:"Burundi",ET:"Ethiopia",SO:"Somalia",NG:"Nigeria",GH:"Ghana",SN:"Senegal",ZA:"Afrika Kusini",EG:"Misri",MA:"Morocco",CD:"DR Congo",ZM:"Zambia",ZW:"Zimbabwe",MZ:"Mozambique",NA:"Namibia",BW:"Botswana",CM:"Cameroon" };
   const [trial,setTrial] = useState(7);
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [trialStatus,setTrialStatus] = useState("checking");
@@ -65,6 +66,7 @@ export default function App() {
     const client=supabase;
     if(!client)return;
     let active=true;
+    let contextRefreshTimer:number|undefined;
     let hasTrialAccess=false;
     (async()=>{
       const {data:{session:currentSession}}=await client.auth.getSession();
@@ -92,6 +94,7 @@ export default function App() {
             } else if (contextResult.error) console.warn("MAMU African context engine:", contextResult.error.message);
           };
           await syncAfricaContext();
+          contextRefreshTimer=window.setInterval(()=>{void syncAfricaContext()},24*60*60*1000);
           const trialResult = await client.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
           if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
           if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
@@ -117,7 +120,7 @@ export default function App() {
       if(w.data){const freeIds=new Set(w.data.filter((item:Wallpaper)=>!item.is_premium).slice(0,30).map((item:Wallpaper)=>item.id));const allowed=hasProAccess?w.data:w.data.filter((item:Wallpaper)=>item.is_premium||freeIds.has(item.id));const cards=await Promise.all(allowed.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await client.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=client.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
-    return()=>{active=false};
+    return()=>{active=false;if(contextRefreshTimer)window.clearInterval(contextRefreshTimer)};
   },[]);
   const refreshLocalWeather=useCallback(()=>{
     if(!navigator.geolocation)return;
@@ -148,7 +151,7 @@ export default function App() {
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>
     <main><section className="hero"><div><span className="eyebrow">✳ AFRICAN NATURE · MOVING CALL SCREENS</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta uzuri wa asili ya Afrika kwenye skrini ya simu wakati wa kupiga au kupokea simu: wanyamapori, savanna, misitu, milima, mito, bahari na anga.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ African nature in motion</label></div></section>
       <section className="section" id="africa-context" aria-label="Maarifa ya Afrika kulingana na eneo">
-        <div className="heading"><div><span className="eyebrow">MAMU AFRICA CONTEXT ENGINE · FIRST PRIORITY</span><h2>Karibu <em>{africaContextLocation?.country_code ?? "Afrika"}.</em></h2><p>Maarifa ya asili, historia na maadili yanayohusishwa na eneo lako, yakitolewa kwa muktadha na vyanzo vinavyoweza kukaguliwa.</p></div><span className="meta"><span><ShieldCheck/> Eneo la jumla pekee</span></span></div>
+        <div className="heading"><div><span className="eyebrow">MAMU AFRICA CONTEXT ENGINE · FIRST PRIORITY</span><h2>Karibu <em>{africaCountryNames[africaContextLocation?.country_code ?? ""] ?? "Afrika"}.</em></h2><p>Maarifa ya asili, historia na maadili yanayohusishwa na eneo lako, yakitolewa kwa muktadha na vyanzo vinavyoweza kukaguliwa.</p></div><span className="meta"><span><ShieldCheck/> Eneo la jumla pekee</span></span></div>
         <div className="grid">{africaContext.slice(0,3).map(item=><article className="wall" key={item.id}><span className="eyebrow">{item.content_kind.toUpperCase()} · {item.locality_label ?? "AFRIKA"}</span><h3>{item.title}</h3><p>{item.summary}</p><a href={item.source_url} target="_blank" rel="noreferrer">Chanzo: {item.source_name} ↗</a></article>)}</div>
         {!africaContext.length?<p className="empty">Maarifa ya eneo lako yataonekana hapa pindi muunganisho wa taarifa utakapopatikana.</p>:null}
         <small className="meta">Husasishwa kiotomatiki kila saa 24. Engine hii hutumia nchi/eneo linalokadiriwa kutoka timezone ya kifaa, si GPS sahihi. {africaContextUpdatedAt ? "Taarifa zimeletwa " + new Date(africaContextUpdatedAt).toLocaleString() + "." : ""}</small>
