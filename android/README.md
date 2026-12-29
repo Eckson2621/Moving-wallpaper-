@@ -1,8 +1,14 @@
 # MAMU Android live wallpaper
 
-This is the native Android live-wallpaper service layer. Android users can open MAMU and choose **Chagua MAMU Live Wallpaper** to open the system wallpaper picker.
+The native Android app now provides a published-wallpaper catalogue and a system live-wallpaper selection flow.
 
 - Uses Android `WallpaperService` and a looping, muted `MediaPlayer` for an MP4/WebM motion URL.
-- Includes an animated procedural fallback, so the service itself does not fall back to a frozen poster image.
-- Motion URL is currently supplied through the app's private `mamu_wallpaper/motion_url` preference. The Android client now creates an anonymous Supabase session, requests the server-controlled trial, reads the first published wallpaper and signs its private video URL before passing it to the wallpaper service. A full user-selectable catalogue, signed-URL refresh while a wallpaper is running, and time/weather/region variant selection still need to be completed.
-- The final wallpaper catalog must use short, optimized, seamless video loops. Do not use a poster image as the wallpaper itself.
+- Includes a continuously animated procedural fallback with moving clouds, changing light, twinkling night stars and moving water, so the wallpaper engine never deliberately substitutes a frozen poster.
+- Creates an anonymous Supabase session and requests the server-controlled first-use trial without showing a customer email/password login.
+- Loads published wallpaper records and active categories from the MAMU Supabase project. A user selects a catalogue entry, MAMU signs its private motion asset, saves the selected wallpaper ID and opens Android's system wallpaper picker.
+- Refreshes the signed URL for the selected wallpaper while the wallpaper is visible, so long-running wallpapers can continue after a short-lived media URL expires.
+- Premium media is delivered only when the account has an active trial or subscription under Storage RLS.
+- Smart Auto time/weather/region variant selection is not yet implemented in the native Android client; the web preview has the variant-selection engine. Android currently plays the selected base motion asset.
+- Test on real Android phones for system picker behaviour, video codecs, screen-lock behaviour, network loss, battery use and signed URL refresh.
+
+The catalogue must use short, optimized, seamless video loops. Poster images are thumbnails only and must never be used as the wallpaper itself.
