@@ -138,7 +138,7 @@ const CURATED: CuratedItem[] = [
     description: "Mfululizo mfupi wa picha za satelaiti unaoonyesha mabadiliko ya uoto wa Afrika.",
     category: "african-landscapes", country: null, region: null, location: "Afrika",
     tags: ["Afrika", "Uoto", "Misitu", "Satelaiti", "Time-lapse"],
-  },,
+  },
 
   {
     fileTitle: "File:Morocco Chefchaouen.webm",
