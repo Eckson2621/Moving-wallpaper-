@@ -3,6 +3,7 @@ import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, 
 import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
 import AdminConsole from "./components/AdminConsole";
+import SuperAdminDashboard from "./components/SuperAdminDashboard";
 import SubscriptionPlans from "./components/SubscriptionPlans";
 import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
@@ -124,7 +125,7 @@ export default function App() {
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
-  if (window.location.pathname === "/super-admin") return <AdminConsole/>;
+  if (window.location.pathname === "/super-admin") return <SuperAdminDashboard/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>
     <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
       <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
