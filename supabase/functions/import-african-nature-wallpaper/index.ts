@@ -259,28 +259,12 @@ const CURATED: CuratedItem[] = [
 
 
   {
-    fileTitle: "File:Wildebeest herd running in the Maasai Mara National Reserve.webm",
-    slug: "kenya-wildebeest-running-maasai-mara-motion",
-    title: "Nyumbu Wakikimbia Maasai Mara",
-    description: "Kundi la nyumbu wa bluu likitembea na kukimbia katika nyanda za Maasai Mara, Kenya.",
-    category: "african-wildlife", country: "KE", region: "east", location: "Maasai Mara National Reserve, Kenya",
-    tags: ["Kenya", "Maasai Mara", "Nyumbu", "Wanyamapori", "Savanna", "Wildlife"],
-  },
-  {
     fileTitle: "File:African buffaloes grazing in the Maasai Mara National Reserve.webm",
     slug: "kenya-african-buffaloes-grazing-maasai-mara-motion",
     title: "Nyati Wakichunga Maasai Mara",
     description: "Nyati watatu wa Afrika wakichunga katika nyanda za kijani za Maasai Mara, Kenya.",
     category: "african-wildlife", country: "KE", region: "east", location: "Maasai Mara National Reserve, Kenya",
     tags: ["Kenya", "Maasai Mara", "Nyati", "Wanyamapori", "Savanna", "Wildlife"],
-  },
-  {
-    fileTitle: "File:Large herd of African buffaloes in the Maasai Mara National Reserve.webm",
-    slug: "kenya-large-african-buffalo-herd-maasai-mara-motion",
-    title: "Kundi Kubwa la Nyati Maasai Mara",
-    description: "Kundi kubwa la nyati wa Afrika wakichunga na kusogea taratibu kwenye nyanda za Maasai Mara, Kenya.",
-    category: "african-wildlife", country: "KE", region: "east", location: "Maasai Mara National Reserve, Kenya",
-    tags: ["Kenya", "Maasai Mara", "Nyati", "Kundi la wanyamapori", "Savanna", "Wildlife"],
   },
 
 
