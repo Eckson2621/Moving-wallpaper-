@@ -22,6 +22,20 @@ function getRegionFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().ti
   if (/Africa\//.test(zone)) return "central";
   return null;
 }
+function getCountryFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""): string | null {
+  const map: Record<string,string> = {
+    "Africa/Dar_es_Salaam":"TZ","Africa/Nairobi":"KE","Africa/Kampala":"UG","Africa/Kigali":"RW","Africa/Bujumbura":"BI",
+    "Africa/Addis_Ababa":"ET","Africa/Mogadishu":"SO","Africa/Djibouti":"DJ","Africa/Khartoum":"SD",
+    "Africa/Lagos":"NG","Africa/Accra":"GH","Africa/Dakar":"SN","Africa/Abidjan":"CI","Africa/Bamako":"ML",
+    "Africa/Lome":"TG","Africa/Niamey":"NE","Africa/Conakry":"GN","Africa/Freetown":"SL","Africa/Monrovia":"LR",
+    "Africa/Cairo":"EG","Africa/Tunis":"TN","Africa/Tripoli":"LY","Africa/Algiers":"DZ","Africa/Casablanca":"MA",
+    "Africa/Johannesburg":"ZA","Africa/Windhoek":"NA","Africa/Gaborone":"BW","Africa/Maputo":"MZ","Africa/Harare":"ZW",
+    "Africa/Lusaka":"ZM","Africa/Lubumbashi":"CD","Africa/Kinshasa":"CD","Africa/Brazzaville":"CG","Africa/Libreville":"GA",
+    "Africa/Douala":"CM","Africa/Bangui":"CF","Africa/Ndjamena":"TD","Africa/Luanda":"AO","Africa/Blantyre":"MW"
+  };
+  return map[zone] ?? null;
+}
+type AfricaContextItem = { id:string; title:string; summary:string; body:string; content_kind:string; source_name:string; source_url:string; locality_label:string|null; region_slug:string|null; verified_at:string; };
 export default function App() {
   const [categories,setCategories] = useState<Category[]>(defaultCats);
   const [walls,setWalls] = useState<Card[]>([]);
@@ -35,6 +49,9 @@ export default function App() {
   const [weather,setWeather] = useState<WeatherKind>("unknown");
   const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
   const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
+  const [africaContext,setAfricaContext] = useState<AfricaContextItem[]>([]);
+  const [africaContextLocation,setAfricaContextLocation] = useState<{country_code:string|null;region_slug:string|null;locality_label:string|null}|null>(null);
+  const [africaContextUpdatedAt,setAfricaContextUpdatedAt] = useState<string|null>(null);
   const [trial,setTrial] = useState(7);
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [trialStatus,setTrialStatus] = useState("checking");
@@ -65,6 +82,16 @@ export default function App() {
           if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
           const tracked = await client.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
           if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
+          const syncAfricaContext = async () => {
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+            const contextResult = await client.functions.invoke("africa-context-engine", { body: { timezone_name: timezone, country_code: getCountryFromTimezone(timezone), region_slug: getRegionFromTimezone(timezone), location_source: "timezone" } });
+            if (!contextResult.error && contextResult.data?.status === "ok") {
+              setAfricaContext(contextResult.data.items ?? []);
+              setAfricaContextLocation(contextResult.data.location ?? null);
+              setAfricaContextUpdatedAt(contextResult.data.generated_at ?? new Date().toISOString());
+            } else if (contextResult.error) console.warn("MAMU African context engine:", contextResult.error.message);
+          };
+          await syncAfricaContext();
           const trialResult = await client.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
           if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
           if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
@@ -120,6 +147,12 @@ export default function App() {
   if (window.location.pathname === "/super-admin") return <SuperAdminDashboard/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>
     <main><section className="hero"><div><span className="eyebrow">✳ AFRICAN NATURE · MOVING CALL SCREENS</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta uzuri wa asili ya Afrika kwenye skrini ya simu wakati wa kupiga au kupokea simu: wanyamapori, savanna, misitu, milima, mito, bahari na anga.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ African nature in motion</label></div></section>
+      <section className="section" id="africa-context" aria-label="Maarifa ya Afrika kulingana na eneo">
+        <div className="heading"><div><span className="eyebrow">MAMU AFRICA CONTEXT ENGINE · FIRST PRIORITY</span><h2>Karibu <em>{africaContextLocation?.country_code ?? "Afrika"}.</em></h2><p>Maarifa ya asili, historia na maadili yanayohusishwa na eneo lako, yakitolewa kwa muktadha na vyanzo vinavyoweza kukaguliwa.</p></div><span className="meta"><span><ShieldCheck/> Eneo la jumla pekee</span></span></div>
+        <div className="grid">{africaContext.slice(0,3).map(item=><article className="wall" key={item.id}><span className="eyebrow">{item.content_kind.toUpperCase()} · {item.locality_label ?? "AFRIKA"}</span><h3>{item.title}</h3><p>{item.summary}</p><a href={item.source_url} target="_blank" rel="noreferrer">Chanzo: {item.source_name} ↗</a></article>)}</div>
+        {!africaContext.length?<p className="empty">Maarifa ya eneo lako yataonekana hapa pindi muunganisho wa taarifa utakapopatikana.</p>:null}
+        <small className="meta">Husasishwa kiotomatiki kila saa 24. Engine hii hutumia nchi/eneo linalokadiriwa kutoka timezone ya kifaa, si GPS sahihi. {africaContextUpdatedAt ? "Taarifa zimeletwa " + new Date(africaContextUpdatedAt).toLocaleString() + "." : ""}</small>
+      </section>
       <div className="ticker">WANYAMAPORI ✳ SAVANNA ✳ MISITU ✳ MILIMA ✳ MITO ✳ BAHARI ✳ ANGANI ✳</div>
       <section className="section" id="discover"><div className="heading"><div><span className="eyebrow">AFRICAN NATURE · CALL SCREEN COLLECTION</span><h2>Chagua mandhari ya <em>Afrika.</em></h2><p>Video za asili ya Afrika zilizoundwa kwa Call Screen; hakiki kabla ya kuweka kwenye simu.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tafuta wallpaper..."/></label></div>
         <div className="motion-controls"><div className="mode-switch"><button className={mode==="smart_auto"?"selected":""} onClick={()=>setMode("smart_auto")}><Sparkles size={14}/> Smart Auto</button><button className={mode==="manual"?"selected":""} onClick={()=>{setMode("manual");setLockedId(null)}}><Moon size={14}/> Manual / Lock</button></div><div className="context-status"><span><Sun size={14}/> {label}</span><span>{weather==="rain"||weather==="storm"?<CloudRain size={14}/>:<Wind size={14}/>} {weather==="unknown"?"Hali ya hewa haijaunganishwa":weather}</span><button onClick={enableLocation}><MapPin size={14}/> {locationEnabled?"Location enabled":"Enable local weather"}</button></div></div>
