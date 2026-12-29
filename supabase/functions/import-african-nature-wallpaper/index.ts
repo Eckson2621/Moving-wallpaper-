@@ -57,14 +57,6 @@ const CURATED: CuratedItem[] = [
     category: "african-waterways", country: "NG", region: "west", location: "Owu Falls, Nigeria",
     tags: ["Nigeria", "Owu Falls", "Maporomoko", "Maji", "Asili"],
   },
-  {
-    fileTitle: "File:The Murchision Falls on River Nile.webm",
-    slug: "uganda-murchison-falls-nile-motion",
-    title: "Maporomoko ya Murchison na Mto Nile",
-    description: "Maji ya Murchison Falls yakitiririka kwenye Mto Nile nchini Uganda.",
-    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
-    tags: ["Uganda", "Murchison Falls", "Mto Nile", "Maporomoko", "Maji", "Asili"],
-  },
 
   {
     fileTitle: "File:Elephant at Mole National Park in Ghana.webm",
@@ -156,6 +148,153 @@ const CURATED: CuratedItem[] = [
     category: "african-oceans-coasts", country: "ZA", region: "south", location: "Miller's Point, Western Cape, South Africa",
     tags: ["South Africa", "Western Cape", "Miller's Point", "Bahari", "Pwani", "Mandhari"],
   },
+
+  {
+    fileTitle: "File:Great Rift Valley Viewpoint along Nairobi-Nakuru highway, Kenya.webm",
+    slug: "kenya-great-rift-valley-mai-mahiu-motion",
+    title: "Mandhari ya Bonde la Ufa la Afrika",
+    description: "Mwonekano mpana wa Bonde la Ufa kutoka kituo cha Mai Mahiu, Kenya.",
+    category: "african-landscapes", country: "KE", region: "east", location: "Mai Mahiu Viewpoint, Kenya",
+    tags: ["Kenya", "Great Rift Valley", "Mai Mahiu", "Bonde la Ufa", "Mandhari", "Milima"],
+  },
+  {
+    fileTitle: "File:Gazelles at the Oribi Gorge Nature reserve 1.webm",
+    slug: "south-africa-oribi-gorge-blesbok-motion",
+    title: "Wanyamapori wa Oribi Gorge",
+    description: "Blesbok wakionekana katika hifadhi ya Oribi Gorge, Afrika Kusini.",
+    category: "african-wildlife", country: "ZA", region: "south", location: "Oribi Gorge Nature Reserve, South Africa",
+    tags: ["South Africa", "Oribi Gorge", "Blesbok", "Wanyamapori", "Hifadhi"],
+  },
+  {
+    fileTitle: "File:Sipi Falls.webm",
+    slug: "uganda-sipi-falls-motion",
+    title: "Maporomoko ya Sipi",
+    description: "Maji yakishuka kwenye maporomoko ya Sipi katika eneo la Kapchorwa, mashariki mwa Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Sipi Falls, Kapchorwa, Uganda",
+    tags: ["Uganda", "Sipi Falls", "Kapchorwa", "Maporomoko", "Maji", "Mandhari"],
+  },
+  {
+    fileTitle: "File:Victoria Falls 2019 8.webm",
+    slug: "zimbabwe-victoria-falls-motion",
+    title: "Maporomoko ya Victoria",
+    description: "Mandhari ya maji yanayotiririka katika Maporomoko ya Victoria, Zimbabwe.",
+    category: "african-waterways", country: "ZW", region: "south", location: "Victoria Falls, Zimbabwe",
+    tags: ["Zimbabwe", "Victoria Falls", "Maji", "Maporomoko", "Asili"],
+  },
+  {
+    fileTitle: "File:Traditional Maasai homestead in Amboseli, southern Kenya.webm",
+    slug: "kenya-amboseli-maasai-homestead-motion",
+    title: "Makazi ya Amboseli",
+    description: "Picha ya angani ya manyatta na makazi yaliyo katika eneo la Amboseli, kusini mwa Kenya.",
+    category: "african-tourism", country: "KE", region: "east", location: "Amboseli, southern Kenya",
+    tags: ["Kenya", "Amboseli", "Makazi", "Mandhari", "Utalii"],
+  },
+
+  {
+    fileTitle: "File:Erin-Ijesha Waterfalls.webm",
+    slug: "nigeria-erin-ijesha-waterfalls-motion",
+    title: "Maporomoko ya Erin-Ijesha",
+    description: "Maji yakishuka katika maporomoko ya Erin-Ijesha nchini Nigeria.",
+    category: "african-waterways", country: "NG", region: "west", location: "Erin-Ijesha Waterfalls, Osun State, Nigeria",
+    tags: ["Nigeria", "Erin-Ijesha", "Maporomoko", "Maji", "Asili"],
+  },
+  {
+    fileTitle: "File:Guta in town.webm",
+    slug: "tanzania-guta-in-town-motion",
+    title: "Mwendo wa Maisha ya Mjini Tanzania",
+    description: "Klipu fupi ya maisha ya mjini iliyowasilishwa kwenye mkusanyiko wa Africa on the Move kutoka Tanzania.",
+    category: "tanzania-dynamic", country: "TZ", region: "east", location: "Tanzania (Commons source attribution)",
+    tags: ["Tanzania", "Maisha ya mjini", "Usafiri", "Africa on the Move"], sceneType: "city",
+  },
+  {
+    fileTitle: "File:Estuary 7770.webm",
+    slug: "ghana-anyanui-adziza-estuary-motion",
+    title: "Mwinuko wa Maji wa Anyanui na Adziza",
+    description: "Mandhari ya estuary kati ya Anyanui na Adziza nchini Ghana.",
+    category: "african-waterways", country: "GH", region: "west", location: "Between Anyanui and Adziza, Ghana",
+    tags: ["Ghana", "Anyanui", "Adziza", "Estuary", "Maji", "Pwani"],
+  },
+  {
+    fileTitle: "File:Cape Point, South Africa.webm",
+    slug: "south-africa-cape-point-clouds-motion",
+    title: "Mawingu ya Cape Point",
+    description: "Mawingu yakisafiri kutoka upande wa Bahari ya Atlantiki kuelekea False Bay karibu na Cape Point.",
+    category: "african-oceans-coasts", country: "ZA", region: "south", location: "Cape Point, Western Cape, South Africa",
+    tags: ["South Africa", "Cape Point", "Mawingu", "Bahari ya Atlantiki", "Pwani"],
+  },
+  {
+    fileTitle: "File:Cape Town Beach Sunset.webm",
+    slug: "south-africa-cape-town-beach-sunset-motion",
+    title: "Machweo ya Pwani ya Cape Town",
+    description: "Mandhari ya machweo katika ufukwe wa Cape Town, Afrika Kusini.",
+    category: "african-oceans-coasts", country: "ZA", region: "south", location: "Cape Town, Western Cape, South Africa",
+    tags: ["South Africa", "Cape Town", "Machweo", "Pwani", "Bahari"],
+  },
+
+
+  {
+    fileTitle: "File:Karkloof Falls.webm",
+    slug: "south-africa-karkloof-falls-motion",
+    title: "Maporomoko ya Karkloof",
+    description: "Maji yakishuka katika maporomoko ya Karkloof, KwaZulu-Natal, Afrika Kusini.",
+    category: "african-waterways", country: "ZA", region: "south", location: "Karkloof Falls, KwaZulu-Natal, South Africa",
+    tags: ["South Africa", "Karkloof", "Maporomoko", "Maji", "Asili"],
+  },
+  {
+    fileTitle: "File:Top of the Murchision Falls on the river Nile.webm",
+    slug: "uganda-murchison-falls-nile-top-motion",
+    title: "Mto Nile na Maporomoko ya Murchison",
+    description: "Maji ya Mto Nile yakipita kwenye eneo la juu la maporomoko ya Murchison nchini Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
+    tags: ["Uganda", "Murchison Falls", "Mto Nile", "Maporomoko", "Maji"],
+  },
+  {
+    fileTitle: "File:The Murchision Falls on River Nile.webm",
+    slug: "uganda-murchison-falls-river-nile-motion",
+    title: "Maji ya Murchison Falls",
+    description: "Mwonekano wa maji yanayotiririka katika maporomoko ya Murchison kwenye Mto Nile, Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
+    tags: ["Uganda", "Murchison Falls", "River Nile", "Maji", "Mandhari"],
+  },
+
+
+  {
+    fileTitle: "File:African buffaloes grazing in the Maasai Mara National Reserve.webm",
+    slug: "kenya-african-buffaloes-grazing-maasai-mara-motion",
+    title: "Nyati Wakichunga Maasai Mara",
+    description: "Nyati watatu wa Afrika wakichunga katika nyanda za kijani za Maasai Mara, Kenya.",
+    category: "african-wildlife", country: "KE", region: "east", location: "Maasai Mara National Reserve, Kenya",
+    tags: ["Kenya", "Maasai Mara", "Nyati", "Wanyamapori", "Savanna", "Wildlife"],
+  },
+
+
+  {
+    fileTitle: "File:African Wild Dogs (Lycaon pictus).webm",
+    slug: "south-africa-african-wild-dogs-kruger-motion",
+    title: "Mbwa Mwitu wa Afrika",
+    description: "Mbwa mwitu wa Afrika wakionekana karibu na N'watimhiri Causeway katika Hifadhi ya Kruger, Afrika Kusini.",
+    category: "african-wildlife", country: "ZA", region: "south", location: "Kruger National Park, Mpumalanga, South Africa",
+    tags: ["South Africa", "Kruger", "Mbwa mwitu", "African wild dogs", "Wanyamapori"],
+  },
+  {
+    fileTitle: "File:Birds living in their natural habitat.webm",
+    slug: "ghana-birds-natural-habitat-motion",
+    title: "Ndege wa Mazingira Asilia Ghana",
+    description: "Ndege wakiishi katika mazingira yao ya asili nchini Ghana, kutoka mkusanyiko wa Home + Habitat in Africa.",
+    category: "african-wildlife", country: "GH", region: "west", location: "Ghana",
+    tags: ["Ghana", "Ndege", "Mazingira asilia", "Wanyamapori", "Home and Habitat Africa"],
+  },
+
+
+  {
+    fileTitle: "File:Forest elephants gathering at Dzanga Bai.webm",
+    slug: "central-africa-dzanga-bai-elephants-gathering-motion",
+    title: "Tembo wa Msitu Wakikusanyika Dzanga Bai",
+    description: "Tembo wa msituni wa Afrika wakikusanyika katika uwanda wa Dzanga Bai, Central African Republic.",
+    category: "african-wildlife", country: "CF", region: "central", location: "Dzanga Bai, Dzanga-Sangha Special Reserve, Central African Republic",
+    tags: ["Central African Republic", "Dzanga Bai", "Tembo wa msituni", "Misitu", "Wanyamapori"],
+  },
+
 ];
 
 function clean(value: unknown): string {
@@ -169,8 +308,9 @@ function licenseAllowed(name: string, url: string): boolean {
   const ccBySa4 = n.includes("cc by-sa 4.0") && u.includes("creativecommons.org/licenses/by-sa/4.0");
   const ccBy2 = n.includes("cc by 2.0") && u.includes("creativecommons.org/licenses/by/2.0");
   const ccBy3 = n.includes("cc by 3.0") && u.includes("creativecommons.org/licenses/by/3.0");
+  const ccBySa2 = n.includes("cc by-sa 2.0") && u.includes("creativecommons.org/licenses/by-sa/2.0");
   const cc0 = n.includes("cc0 1.0") && u.includes("creativecommons.org/publicdomain/zero/1.0");
-  return ccBy4 || ccBySa4 || ccBy2 || ccBy3 || cc0;
+  return ccBy4 || ccBySa4 || ccBy2 || ccBy3 || ccBySa2 || cc0;
 }
 async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem) {
   const { data: existing } = await db.from("wallpapers").select("id").eq("slug", item.slug).maybeSingle();
@@ -192,7 +332,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
 
   const license = clean(info.extmetadata?.LicenseShortName?.value);
   const licenseUrl = clean(info.extmetadata?.LicenseUrl?.value);
-  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0, CC BY 3.0 or CC0 1.0 list (" + license + ")");
+  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0, CC BY 3.0, CC BY-SA 2.0 or CC0 1.0 list (" + license + ")");
   if (!/^video\/(webm|mp4)$/i.test(info.mime ?? "")) throw new Error(item.slug + ": unsupported video MIME " + info.mime);
   if ((info.width ?? 0) < 480 || (info.height ?? 0) < 480) throw new Error(item.slug + ": source resolution below 480px");
   if ((info.width ?? 0) < (info.height ?? 0) * 0.55) throw new Error(item.slug + ": invalid video aspect ratio");
