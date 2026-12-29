@@ -84,7 +84,7 @@ export default function App() {
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
       if(t.data?.value)setTrial(Number(t.data.value));
-      const activeSubscription=s.data?.find((x:any)=>(["monthly","yearly","pro_monthly","pro_yearly","pro_lifetime"].includes(x.plan_code))&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now()));
+      const activeSubscription=s.data?.find((x:any)=>x.plan_code==="pro_lifetime"&&x.ends_at==null || ["monthly","yearly","pro_monthly","pro_yearly"].includes(x.plan_code)&&!!x.ends_at&&new Date(x.ends_at).getTime()>Date.now());
       const hasProAccess=hasTrialAccess||!!activeSubscription;
       if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
       if(w.data){const freeIds=new Set(w.data.filter((item:Wallpaper)=>!item.is_premium).slice(0,30).map((item:Wallpaper)=>item.id));const allowed=hasProAccess?w.data:w.data.filter((item:Wallpaper)=>item.is_premium||freeIds.has(item.id));const cards=await Promise.all(allowed.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
@@ -110,7 +110,8 @@ export default function App() {
     const timer=window.setInterval(refreshLocalWeather,30*60*1000);
     return()=>window.clearInterval(timer);
   },[locationEnabled,refreshLocalWeather]);
-  const hasPremiumAccess=((["monthly","yearly","pro_monthly","pro_yearly","pro_lifetime"].includes(currentPlan))&&(!subscriptionEndsAt||new Date(subscriptionEndsAt).getTime()>Date.now()))||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const paidAccess=currentPlan==="pro_lifetime"&&!subscriptionEndsAt||(["monthly","yearly","pro_monthly","pro_yearly"].includes(currentPlan)&&!!subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const hasPremiumAccess=paidAccess||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now());
   const availableWalls=walls;
   const visible=useMemo(()=>availableWalls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[availableWalls,category,query,mode,lockedId]);
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
