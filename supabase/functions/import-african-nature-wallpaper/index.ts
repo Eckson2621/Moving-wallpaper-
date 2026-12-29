@@ -97,7 +97,7 @@ const CURATED: CuratedItem[] = [
     description: "Tembo wa msituni wakikusanyika katika uwanda wa Dzanga Bai, Central African Republic.",
     category: "african-wildlife", country: "CF", region: "central", location: "Dzanga Bai, Dzanga-Sangha Special Reserve, Central African Republic",
     tags: ["Central African Republic", "Dzanga Bai", "Tembo wa msituni", "Misitu", "Wanyamapori"],
-  },,
+  },
 
   {
     fileTitle: "File:Side view video of Kawaida Waterfall cascading, Cianda, Kiambu County.webm",
@@ -174,7 +174,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
 
   const license = clean(info.extmetadata?.LicenseShortName?.value);
   const licenseUrl = clean(info.extmetadata?.LicenseUrl?.value);
-  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0 / CC BY-SA 4.0 list (" + license + ")");
+  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0 or CC0 1.0 list (" + license + ")");
   if (!/^video\/(webm|mp4)$/i.test(info.mime ?? "")) throw new Error(item.slug + ": unsupported video MIME " + info.mime);
   if ((info.width ?? 0) < 480 || (info.height ?? 0) < 480) throw new Error(item.slug + ": source resolution below 480px");
   if ((info.width ?? 0) < (info.height ?? 0) * 0.55) throw new Error(item.slug + ": invalid video aspect ratio");
