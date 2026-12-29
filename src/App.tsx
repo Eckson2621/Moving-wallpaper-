@@ -87,14 +87,15 @@ export default function App() {
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
         supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle(),
-        supabase.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle()
+        supabase.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
       if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
-      if(s.data){setCurrentPlan(s.data.plan_code??"free");setSubscriptionEndsAt(s.data.ends_at??null)}
+      const activeSubscription=s.data?.find((x:any)=>x.plan_code==="pro_lifetime"||!x.ends_at||new Date(x.ends_at).getTime()>Date.now());
+      if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
