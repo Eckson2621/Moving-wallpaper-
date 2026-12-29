@@ -29,5 +29,5 @@ Deno.serve(async(req:Request)=>{
  if(se||!sub)return reply({error:"subscription_request_failed"},500);
  const {data:record,error:pe}=await admin.from("payment_records").insert({user_id:u.user.id,subscription_id:sub.id,amount_tzs:amount,currency:"TZS",provider:"Airtel Money Lipa Namba",payer_phone:phone,provider_reference:reference,status:"pending"}).select("id,submitted_at").single();
  if(pe||!record){await admin.from("subscriptions").delete().eq("id",sub.id);return reply({error:"payment_request_failed"},500)}
- return reply({status:"pending",payment_id:record.id,subscription_id:sub.id,plan_code:plan,amount_tzs:amount,currency:"TZS",submitted_at:record.submitted_at,recipient_name:"ECKSON AMULIKE MWAMPAJA",recipient_number:payment.recipient_number,provider:payment.provider??"Airtel Money Lipa Namba",instructions:payment.instructions??""},201);
+ return reply({status:"pending",payment_id:record.id,subscription_id:sub.id,plan_code:plan,amount_tzs:amount,currency:"TZS",submitted_at:record.submitted_at,recipient_name:payment.recipient_name??"",recipient_number:payment.recipient_number,provider:payment.provider??"Airtel Money Lipa Namba",instructions:payment.instructions??""},201);
 });
