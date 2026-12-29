@@ -45,7 +45,7 @@ class MamuWallpaperService : WallpaperService() {
                             val item = MamuSupabase.fetchPublishedWallpapers().firstOrNull { it.id == selectedId }
                             val refreshedUrl = item?.let { MamuSupabase.signedMotionUrl(it, weatherCondition) }
                             if (!refreshedUrl.isNullOrBlank()) {
-                                setMotionUrl(applicationContext, refreshedUrl, selectedId)
+                                setMotionUrl(applicationContext, refreshedUrl, selectedId, weatherCondition)
                                 handler.post { if (visibleNow) loadMotionOrAnimate() }
                             }
                         } catch (_: Exception) { }
