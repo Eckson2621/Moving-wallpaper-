@@ -155,7 +155,7 @@ const CURATED: CuratedItem[] = [
     description: "Barabara ya pwani na mandhari ya bahari katika Miller's Point, Western Cape, Afrika Kusini.",
     category: "african-oceans-coasts", country: "ZA", region: "south", location: "Miller's Point, Western Cape, South Africa",
     tags: ["South Africa", "Western Cape", "Miller's Point", "Bahari", "Pwani", "Mandhari"],
-  },,
+  },
 
   {
     fileTitle: "File:Great Rift Valley Viewpoint along Nairobi-Nakuru highway, Kenya.webm",
