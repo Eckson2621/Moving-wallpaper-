@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
  const emails=new Map((users.data.users??[]).map(x=>[x.id,x.email??null]));
  const decorate=(rows:any[])=>rows.map(x=>({...x,email:emails.get(x.user_id)??null}));
  const now=Date.now();
- const active=subs.data.filter(x=>x.status==="active"&&(!x.ends_at||new Date(x.ends_at).getTime()>now));
+ const active=subs.data.filter(x=>x.status==="active"&&(x.plan_code==="pro_lifetime"&&!x.ends_at||!!x.ends_at&&new Date(x.ends_at).getTime()>now));
  return reply({
   summary:{registered_devices:devices.data.length,active_subscriptions:active.length,pending_payments:payments.data.filter(x=>x.status==="pending").length,confirmed_payments:payments.data.filter(x=>x.status==="confirmed").length},
   devices:decorate(devices.data),subscriptions:decorate(subs.data),payments:decorate(payments.data)
