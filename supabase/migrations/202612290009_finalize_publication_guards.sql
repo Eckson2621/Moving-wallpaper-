@@ -1,4 +1,8 @@
 -- Finalize MAMU editorial and dynamic-motion publication guards.
+alter table public.wallpapers validate constraint wallpapers_motion_mode_check;
+alter table public.wallpapers validate constraint wallpapers_scene_type_check;
+alter table public.wallpapers validate constraint wallpapers_loop_duration_check;
+alter table public.wallpapers validate constraint published_wallpapers_must_move;
 alter table public.wallpapers validate constraint published_wallpapers_require_motion_asset;
 alter table public.wallpapers validate constraint premium_motion_must_be_private;
 create or replace function public.enforce_wallpaper_editorial_on_publish()
