@@ -155,6 +155,47 @@ const CURATED: CuratedItem[] = [
     description: "Barabara ya pwani na mandhari ya bahari katika Miller's Point, Western Cape, Afrika Kusini.",
     category: "african-oceans-coasts", country: "ZA", region: "south", location: "Miller's Point, Western Cape, South Africa",
     tags: ["South Africa", "Western Cape", "Miller's Point", "Bahari", "Pwani", "Mandhari"],
+  },,
+
+  {
+    fileTitle: "File:Great Rift Valley Viewpoint along Nairobi-Nakuru highway, Kenya.webm",
+    slug: "kenya-great-rift-valley-mai-mahiu-motion",
+    title: "Mandhari ya Bonde la Ufa la Afrika",
+    description: "Mwonekano mpana wa Bonde la Ufa kutoka kituo cha Mai Mahiu, Kenya.",
+    category: "african-landscapes", country: "KE", region: "east", location: "Mai Mahiu Viewpoint, Kenya",
+    tags: ["Kenya", "Great Rift Valley", "Mai Mahiu", "Bonde la Ufa", "Mandhari", "Milima"],
+  },
+  {
+    fileTitle: "File:Gazelles at the Oribi Gorge Nature reserve 1.webm",
+    slug: "south-africa-oribi-gorge-blesbok-motion",
+    title: "Wanyamapori wa Oribi Gorge",
+    description: "Blesbok wakionekana katika hifadhi ya Oribi Gorge, Afrika Kusini.",
+    category: "african-wildlife", country: "ZA", region: "south", location: "Oribi Gorge Nature Reserve, South Africa",
+    tags: ["South Africa", "Oribi Gorge", "Blesbok", "Wanyamapori", "Hifadhi"],
+  },
+  {
+    fileTitle: "File:Sipi Falls.webm",
+    slug: "uganda-sipi-falls-motion",
+    title: "Maporomoko ya Sipi",
+    description: "Maji yakishuka kwenye maporomoko ya Sipi katika eneo la Kapchorwa, mashariki mwa Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Sipi Falls, Kapchorwa, Uganda",
+    tags: ["Uganda", "Sipi Falls", "Kapchorwa", "Maporomoko", "Maji", "Mandhari"],
+  },
+  {
+    fileTitle: "File:Victoria Falls 2019 8.webm",
+    slug: "zimbabwe-victoria-falls-motion",
+    title: "Maporomoko ya Victoria",
+    description: "Mandhari ya maji yanayotiririka katika Maporomoko ya Victoria, Zimbabwe.",
+    category: "african-waterways", country: "ZW", region: "south", location: "Victoria Falls, Zimbabwe",
+    tags: ["Zimbabwe", "Victoria Falls", "Maji", "Maporomoko", "Asili"],
+  },
+  {
+    fileTitle: "File:Traditional Maasai homestead in Amboseli, southern Kenya.webm",
+    slug: "kenya-amboseli-maasai-homestead-motion",
+    title: "Makazi ya Amboseli",
+    description: "Picha ya angani ya manyatta na makazi yaliyo katika eneo la Amboseli, kusini mwa Kenya.",
+    category: "african-tourism", country: "KE", region: "east", location: "Amboseli, southern Kenya",
+    tags: ["Kenya", "Amboseli", "Makazi", "Mandhari", "Utalii"],
   },
 ];
 
