@@ -7,7 +7,8 @@ import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, ty
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
 type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; asset_path?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; is_call_theme?: boolean; mood_tags?: string[] };
-type Card = { id: string; title: string; description: string; cat: string; preview: string | null; motion: string | null; premium: boolean; dynamic: boolean; tone: string; tags: string[]; callTheme?: boolean };\ntype PaymentInfo = { enabled:boolean; provider:string; recipient_name:string; recipient_number:string; instructions:string };
+type Card = { id: string; title: string; description: string; cat: string; preview: string | null; motion: string | null; premium: boolean; dynamic: boolean; tone: string; tags: string[]; callTheme?: boolean };
+type PaymentInfo = { enabled:boolean; provider:string; recipient_name:string; recipient_number:string; instructions:string };
 const defaultCats: Category[] = [
   ["female","Za kike","mood"],["male","Za kiume","mood"],["heroic","Kishujaa","mood"],["gentle","Upole","mood"],["romance","Mapenzi","emotion"],["sadness","Huzuni","emotion"],["happiness","Furaha","emotion"],["motivation","Motisha","emotion"],["african-history","Historia ya Afrika","history"],["african-tourism","Utalii wa Afrika","tourism"],["african-values","Maadili ya Afrika","culture"],["tanzania-dynamic","Tanzania Inayobadilika","dynamic"],["africa-east","Afrika Mashariki","region"],["africa-west","Afrika Magharibi","region"],["africa-north","Afrika Kaskazini","region"],["africa-central","Afrika ya Kati","region"],["africa-south","Afrika Kusini","region"],["call-screen","Call Screen Themes","call_theme"],["nature","Asili","nature"],["abstract","Abstract","art"],["luxury","Luxury","art"]
 ].map(([slug,name,group_key])=>({id:slug,slug,name,group_key}));
@@ -47,7 +48,13 @@ export default function App() {
   const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
   const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
   const [trial,setTrial] = useState(7);
-  const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);\n  const [paymentInfo,setPaymentInfo] = useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo bado hayajawashwa."});\n  const [paymentPlan,setPaymentPlan] = useState<"monthly"|"yearly">("monthly");\n  const [payerPhone,setPayerPhone] = useState("");\n  const [paymentReference,setPaymentReference] = useState("");\n  const [paymentMessage,setPaymentMessage] = useState("");\n  const [paymentSubmitting,setPaymentSubmitting] = useState(false);
+  const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
+  const [paymentInfo,setPaymentInfo] = useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo bado hayajawashwa."});
+  const [paymentPlan,setPaymentPlan] = useState<"monthly"|"yearly">("monthly");
+  const [payerPhone,setPayerPhone] = useState("");
+  const [paymentReference,setPaymentReference] = useState("");
+  const [paymentMessage,setPaymentMessage] = useState("");
+  const [paymentSubmitting,setPaymentSubmitting] = useState(false);
   const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{
@@ -70,12 +77,14 @@ export default function App() {
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
-        supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true)
+        supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
+        supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle()
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
-      if(t.data?.value)setTrial(Number(t.data.value));\n      if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
+      if(t.data?.value)setTrial(Number(t.data.value));
+      if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
