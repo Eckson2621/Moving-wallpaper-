@@ -10,6 +10,10 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,5 +61,13 @@ class MainActivity : Activity() {
         root.addView(info)
         root.addView(choose)
         setContentView(root)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                MamuSupabase.startTrial(applicationContext)
+                MamuSupabase.firstPublishedMotionUrl()?.let { MamuWallpaperService.setMotionUrl(applicationContext, it) }
+            } catch (_: Exception) {
+                // Keep the animated native fallback available if the network or trial service is unavailable.
+            }
+        }
     }
 }
