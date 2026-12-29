@@ -16,6 +16,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
 import java.util.UUID
 
 data class WallpaperItem(
@@ -81,6 +82,49 @@ object MamuSupabase {
         }
     }
 
+    private suspend fun hasProAccess(): Boolean {
+        val token = client.auth.currentSessionOrNull()?.accessToken ?: return false
+        fun isFuture(value: String?): Boolean {
+            if (value.isNullOrBlank()) return false
+            return try { Instant.parse(value).isAfter(Instant.now()) } catch (_: Exception) { false }
+        }
+        return try {
+            val subscriptionsUrl = URL("$PROJECT_URL/rest/v1/subscriptions?select=plan_code,ends_at,status&status=eq.active&order=created_at.desc&limit=20")
+            val subscriptionsConnection = (subscriptionsUrl.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Accept", "application/json")
+            }
+            val subscriptions = JSONArray(subscriptionsConnection.inputStream.bufferedReader().use { it.readText() })
+            subscriptionsConnection.disconnect()
+            val paid = (0 until subscriptions.length()).any { index ->
+                val row = subscriptions.getJSONObject(index)
+                val plan = row.optString("plan_code")
+                val end = if (row.isNull("ends_at")) null else row.optString("ends_at")
+                plan == "pro_lifetime" && end.isNullOrBlank() || isFuture(end)
+            }
+            if (paid) return true
+
+            val profileUrl = URL("$PROJECT_URL/rest/v1/device_profiles?select=trial_ends_at&limit=1")
+            val profileConnection = (profileUrl.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Accept", "application/json")
+            }
+            val profiles = JSONArray(profileConnection.inputStream.bufferedReader().use { it.readText() })
+            profileConnection.disconnect()
+            profiles.length() > 0 && isFuture(profiles.getJSONObject(0).optString("trial_ends_at"))
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun fetchPublishedWallpapers(): List<WallpaperItem> {
         val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpapers?select=id,title,description,asset_path,motion_url,is_premium,category_id&is_published=eq.true&order=is_premium.asc,sort_order.asc&limit=60")
@@ -94,7 +138,7 @@ object MamuSupabase {
         }
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
         connection.disconnect()
-        return (0 until rows.length()).map { index ->
+        val allItems = (0 until rows.length()).map { index ->
             val row = rows.getJSONObject(index)
             WallpaperItem(
                 id = row.getString("id"),
@@ -106,6 +150,9 @@ object MamuSupabase {
                 premium = row.optBoolean("is_premium", true)
             )
         }
+        if (hasProAccess()) return allItems
+        val freeIds = allItems.filter { !it.premium }.take(30).map { it.id }.toSet()
+        return allItems.filter { it.premium || it.id in freeIds }
     }
 
     suspend fun signedMotionUrl(item: WallpaperItem, weatherCondition: String = "unknown"): String? {
