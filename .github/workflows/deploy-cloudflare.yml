@@ -28,6 +28,9 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build production web app
+        env:
+          VITE_SUPABASE_URL: https://atxnwuwdvpkatewpgzft.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_gk9zQAkRyFWuVqRe-OS1MA_-xS5Hse5
         run: npm run build
 
       - name: Deploy to Cloudflare Workers
