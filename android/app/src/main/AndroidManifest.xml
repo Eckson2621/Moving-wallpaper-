@@ -15,7 +15,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".MamuLiveWallpaperService"
+            android:name=".MamuWallpaperService"
             android:label="@string/wallpaper_name"
             android:permission="android.permission.BIND_WALLPAPER"
             android:exported="true">
