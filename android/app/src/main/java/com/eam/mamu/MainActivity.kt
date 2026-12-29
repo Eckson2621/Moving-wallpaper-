@@ -62,11 +62,11 @@ class MainActivity : Activity() {
         root.addView(choose)
         setContentView(root)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try { MamuSupabase.startTrial(applicationContext) } catch (_: Exception) { }
             try {
-                MamuSupabase.startTrial(applicationContext)
                 MamuSupabase.firstPublishedMotionUrl()?.let { MamuWallpaperService.setMotionUrl(applicationContext, it) }
             } catch (_: Exception) {
-                // Keep the animated native fallback available if the network or trial service is unavailable.
+                // Keep the animated native fallback available if the catalogue or signed-media service is unavailable.
             }
         }
     }
