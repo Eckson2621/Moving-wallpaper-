@@ -120,7 +120,7 @@ class MainActivity : Activity() {
                 if (signedUrl == null) {
                     statusView.text = "Video hii inahitaji jaribio au subscription halali, au motion asset haijapatikana."
                 } else {
-                    MamuWallpaperService.setMotionUrl(applicationContext, signedUrl)
+                    MamuWallpaperService.setMotionUrl(applicationContext, signedUrl, item.id)
                     statusView.text = "Video imechaguliwa. Thibitisha MAMU kwenye Android Live Wallpaper Picker."
                     openWallpaperPicker()
                 }
