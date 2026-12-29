@@ -19,6 +19,7 @@ type CuratedItem = {
   region: string;
   location: string;
   tags: string[];
+  sceneType?: "nature" | "city";
 };
 
 // Selected after checking the Commons file pages, original dimensions, duration and reuse licences.
@@ -79,7 +80,7 @@ const CURATED: CuratedItem[] = [
     title: "Jioni ya Dar es Salaam",
     description: "Mwendo wa maisha ya jioni katika Magomeni Kagera, Dar es Salaam, Tanzania.",
     category: "tanzania-dynamic", country: "TZ", region: "east", location: "Magomeni Kagera, Dar es Salaam, Tanzania",
-    tags: ["Tanzania", "Dar es Salaam", "Magomeni", "Jiji", "Maisha ya mjini"],
+    tags: ["Tanzania", "Dar es Salaam", "Magomeni", "Jiji", "Maisha ya mjini"], sceneType: "city",
   },
   {
     fileTitle: "File:TAZARA Flyover.webm",
@@ -87,7 +88,7 @@ const CURATED: CuratedItem[] = [
     title: "Mandhari ya TAZARA",
     description: "Mandhari ya usafiri na miundombinu ya Tanzania katika video ya TAZARA Flyover.",
     category: "tanzania-dynamic", country: "TZ", region: "east", location: "Tanzania",
-    tags: ["Tanzania", "TAZARA", "Usafiri", "Miundombinu", "Jiji"],
+    tags: ["Tanzania", "TAZARA", "Usafiri", "Miundombinu", "Jiji"], sceneType: "city",
   },
   {
     fileTitle: "File:Dzanga Bai panorama with forest elephants - August 2018 01.webm",
@@ -180,7 +181,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
       content_type: "video", supported_platforms: ["android"], is_call_theme: true,
       is_premium: false, is_published: false, sort_order: 10,
       mood_tags: item.tags, country_code: item.country, region_slug: item.region,
-      location_name: item.location, scene_type: "nature", motion_mode: "loop",
+      location_name: item.location, scene_type: item.sceneType ?? "nature", motion_mode: "loop",
       loop_duration_seconds: Math.max(2, Math.min(180, Math.round(Number(info.length) || 12))),
       is_dynamic: false,
       editorial_note: "Unpublished Call Screen draft. Verify crop, playback, loop, file size, audio policy and device compatibility. WebM source is Android-review only until MP4/iOS compatibility is tested.",
@@ -235,13 +236,20 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "content_admin_required" }, 403);
   }
 
+  let body: { start_index?: number } = {};
+  try { body = await req.json(); } catch { /* first batch defaults to zero */ }
+  const startIndex = Math.max(0, Math.min(CURATED.length, Math.floor(Number(body.start_index) || 0)));
+  const batch = CURATED.slice(startIndex, startIndex + 3);
   const results = [];
-  for (const item of CURATED) {
+  for (const item of batch) {
     try { results.push(await importOne(db, item)); }
     catch (error) { results.push({ slug: item.slug, status: "failed", error: error instanceof Error ? error.message : String(error) }); }
   }
+  const nextIndex = startIndex + batch.length;
   return reply({
-    status: "batch_complete", imported: results.filter(x => x.status === "imported_as_draft").length,
+    status: nextIndex < CURATED.length ? "batch_partial" : "batch_complete",
+    start_index: startIndex, next_index: nextIndex, total: CURATED.length,
+    imported: results.filter(x => x.status === "imported_as_draft").length,
     already_present: results.filter(x => x.status === "already_imported").length,
     failed: results.filter(x => x.status === "failed").length,
     results, note: "All imported items remain unpublished drafts pending human review.",
