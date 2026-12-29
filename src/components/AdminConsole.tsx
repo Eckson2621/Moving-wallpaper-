@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-type Cat={id:string;name:string;slug:string};\ntype Country={code:string;name:string;region_slug:string};
+type Cat={id:string;name:string;slug:string};
+type Country={code:string;name:string;region_slug:string};
 type Wall={id:string;title:string;slug:string;is_published:boolean;asset_path:string|null;is_dynamic:boolean};
 export default function AdminConsole(){
  const [email,setEmail]=useState("");const [session,setSession]=useState<any>(null);const [role,setRole]=useState<string|null>(null);const [message,setMessage]=useState("Inakagua ruhusa...");const [cats,setCats]=useState<Cat[]>([]);const [countries,setCountries]=useState<Country[]>([]);const [walls,setWalls]=useState<Wall[]>([]);const [saving,setSaving]=useState(false);
