@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.subscriptions_user_status_end_idx;
