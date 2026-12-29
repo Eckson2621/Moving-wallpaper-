@@ -108,15 +108,15 @@ object MamuSupabase {
         }
     }
 
-    suspend fun signedMotionUrl(item: WallpaperItem): String? {
-        val variantUrl = bestVariantUrl(item.id)
+    suspend fun signedMotionUrl(item: WallpaperItem, weatherCondition: String = "unknown"): String? {
+        val variantUrl = bestVariantUrl(item.id, weatherCondition)
         if (variantUrl != null) return variantUrl
         item.motionUrl?.takeIf { it.startsWith("https://") }?.let { return it }
         val path = item.assetPath ?: return null
         return signMotionPath(path)
     }
 
-    private suspend fun bestVariantUrl(wallpaperId: String): String? {
+    private suspend fun bestVariantUrl(wallpaperId: String, weatherCondition: String): String? {
         val session = client.auth.currentSessionOrNull() ?: return null
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_motion_variants?select=asset_path,time_windows,weather_conditions,region_codes,priority&wallpaper_id=eq.$wallpaperId&is_active=eq.true&order=priority.desc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
@@ -158,7 +158,7 @@ object MamuSupabase {
             val weather = values(row, "weather_conditions")
             val regions = values(row, "region_codes")
             val timeMatch = times.isEmpty() || "any" in times || daypart in times
-            val weatherMatch = weather.isEmpty() || "any" in weather || "unknown" in weather
+            val weatherMatch = weather.isEmpty() || "any" in weather || weatherCondition in weather
             val regionMatch = regions.isEmpty() || "any" in regions || (region != null && region in regions)
             if (!timeMatch || !weatherMatch || !regionMatch) return@mapNotNull null
             val score = row.optInt("priority", 0) * 100 + (if (daypart in times) 10 else 0) + (if (region != null && region in regions) 5 else 0)
