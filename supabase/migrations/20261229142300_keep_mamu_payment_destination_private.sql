@@ -20,6 +20,7 @@ USING (key = ANY (ARRAY[
   'subscription_prices',
   'subscription_plans',
   'app_name',
+  'payment_instructions',
   'dynamic_wallpaper_rules',
   'supported_motion_formats',
   'wallpaper_modes'
