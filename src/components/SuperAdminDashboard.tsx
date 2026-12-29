@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
@@ -15,6 +16,7 @@ export default function SuperAdminDashboard() {
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments">("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
@@ -70,20 +72,36 @@ export default function SuperAdminDashboard() {
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
-    <header className="super-admin-top"><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><div className="super-admin-top-actions"><button onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Inapakia..." : "Refresh"}</button><button onClick={() => supabase?.auth.signOut()}>Toka</button></div></header>
-    <div className="super-admin-nav">{(["overview", "devices", "subscriptions", "payments"] as const).map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{({ overview: "Muhtasari", devices: "Vifaa / Watumiaji", subscriptions: "Subscriptions", payments: "Malipo" })[item]}</button>)}<a href="/admin">MAMU Studio & Admins ↗</a></div>
-    <p className="super-admin-message" role="status">{message}</p>
-    {summary ? <section className="admin-stats super-admin-stats">
-      <article><small>VIFAA VILIVYOSAJILIWA</small><strong>{summary.registered_devices.toLocaleString()}</strong></article>
-      <article><small>PRO ACTIVE</small><strong>{summary.active_subscriptions.toLocaleString()}</strong></article>
-      <article><small>MALIPO YANAYOSUBIRI</small><strong>{summary.pending_payments.toLocaleString()}</strong></article>
-      <article><small>MALIPO YALIYOTHIBITISHWA</small><strong>{summary.confirmed_payments.toLocaleString()}</strong></article>
-    </section> : null}
-    {tab === "overview" ? <><section className="admin-card"><h2>Hali ya mfumo</h2><div className="super-admin-overview-grid"><div><b>Usimamizi wa akaunti</b><span>Roles na wasimamizi wengine</span><a href="/admin">Fungua Admin Studio</a></div><div><b>Maktaba ya wallpapers</b><span>Video, posters, variants na editorial</span><a href="/admin">Simamia maudhui</a></div><div><b>Malipo na mipango</b><span>Uhakiki wa malipo na mipangilio ya mpokeaji</span><a href="/admin">Mipangilio ya malipo</a></div></div></section>
-    <section className="admin-card"><h2>Matukio ya hivi karibuni</h2><h3>Vifaa vilivyoonekana karibuni</h3>{dashboard?.devices.slice(0, 6).map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "platform haijulikani"} · {device.app_version ?? "version —"} · Mwisho: {date(device.last_seen_at)}</small></div></div>)}{!dashboard?.devices.length ? <p>Bado hakuna kifaa kilichosajiliwa.</p> : null}</section></> : null}
-    {tab === "devices" ? <section className="admin-card"><h2>Vifaa vilivyosajiliwa ({dashboard?.devices.length ?? 0})</h2><p>Orodha hii inategemea vifaa vilivyoripoti usajili kwa MAMU; si takwimu ya downloads za Play Store.</p>{dashboard?.devices.map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "—"} · {device.app_version ?? "—"} · Trial: {date(device.trial_ends_at)} · Last seen: {date(device.last_seen_at)}</small></div></div>)}</section> : null}
-    {tab === "subscriptions" ? <section className="admin-card"><h2>Subscriptions ({dashboard?.subscriptions.length ?? 0})</h2>{dashboard?.subscriptions.map(sub => <div className="admin-row" key={sub.id}><div><b>{sub.email ?? sub.user_id}</b><small>{sub.plan_code} · {money(sub.amount_tzs)} · {sub.status} · {date(sub.starts_at)} hadi {date(sub.ends_at)}</small></div></div>)}</section> : null}
-    {tab === "payments" ? <section className="admin-card"><h2>Historia ya malipo ({dashboard?.payments.length ?? 0})</h2>{dashboard?.payments.map(payment => <div className="admin-row super-admin-payment" key={payment.id}><div><b>{money(payment.amount_tzs)} · {payment.status}</b><small>{payment.email ?? payment.user_id} · {payment.payer_phone ?? "Simu —"} · Ref: {payment.provider_reference ?? "—"} · {date(payment.submitted_at)}</small>{payment.review_note ? <small>Maelezo: {payment.review_note}</small> : null}</div>{payment.status === "pending" ? <div className="admin-actions"><button disabled={loading} onClick={() => void review(payment.id, "confirm")}>Thibitisha</button><button disabled={loading} onClick={() => void review(payment.id, "reject")}>Kataa</button></div> : null}</div>)}</section> : null}
-    <footer className="super-admin-footer"><span>MAMU Control Center · Ulinzi wa server unathibitisha role ya Super Admin kwa kila ombi.</span><a href="/">Fungua MAMU</a></footer>
+    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><div className="super-admin-top-actions"><button onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Inapakia..." : "Refresh"}</button><button onClick={() => supabase?.auth.signOut()}>Toka</button></div></header>
+    <div className="super-admin-layout">
+      {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
+      <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
+        <div className="super-admin-sidebar-heading"><span>MAIN MENU</span><button aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}><X size={17}/></button></div>
+        <button className={tab === "overview" ? "selected" : ""} onClick={() => {setTab("overview");setSidebarOpen(false)}}><LayoutDashboard size={18}/> <span>Muhtasari</span></button>
+        <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
+        <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
+        <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
+        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>MANAGEMENT</span></div>
+        <a href="/admin"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
+        <a href="/admin"><ShieldCheck size={18}/><span>Admins na ruhusa</span><ExternalLink size={13}/></a>
+        <a href="/admin"><Settings size={18}/><span>Mipangilio ya mfumo</span><ExternalLink size={13}/></a>
+        <div className="super-admin-sidebar-bottom"><span>SECURE ACCESS</span><small>Super Admin permissions are checked by the server.</small></div>
+      </aside>
+      <div className="super-admin-content">
+        <p className="super-admin-message" role="status">{message}</p>
+        {summary ? <section className="admin-stats super-admin-stats">
+          <article><small>VIFAA VILIVYOSAJILIWA</small><strong>{summary.registered_devices.toLocaleString()}</strong></article>
+          <article><small>PRO ACTIVE</small><strong>{summary.active_subscriptions.toLocaleString()}</strong></article>
+          <article><small>MALIPO YANAYOSUBIRI</small><strong>{summary.pending_payments.toLocaleString()}</strong></article>
+          <article><small>MALIPO YALIYOTHIBITISHWA</small><strong>{summary.confirmed_payments.toLocaleString()}</strong></article>
+        </section> : null}
+        {tab === "overview" ? <><section className="admin-card"><h2>Hali ya mfumo</h2><div className="super-admin-overview-grid"><div><b>Usimamizi wa akaunti</b><span>Roles na wasimamizi wengine</span><a href="/admin">Fungua Admin Studio</a></div><div><b>Maktaba ya wallpapers</b><span>Video, posters, variants na editorial</span><a href="/admin">Simamia maudhui</a></div><div><b>Malipo na mipango</b><span>Uhakiki wa malipo na mipangilio ya mpokeaji</span><a href="/admin">Mipangilio ya malipo</a></div></div></section>
+        <section className="admin-card"><h2>Matukio ya hivi karibuni</h2><h3>Vifaa vilivyoonekana karibuni</h3>{dashboard?.devices.slice(0, 6).map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "platform haijulikani"} · {device.app_version ?? "version —"} · Mwisho: {date(device.last_seen_at)}</small></div></div>)}{!dashboard?.devices.length ? <p>Bado hakuna kifaa kilichosajiliwa.</p> : null}</section></> : null}
+        {tab === "devices" ? <section className="admin-card"><h2>Vifaa vilivyosajiliwa ({dashboard?.devices.length ?? 0})</h2><p>Orodha hii inategemea vifaa vilivyoripoti usajili kwa MAMU; si takwimu ya downloads za Play Store.</p>{dashboard?.devices.map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "—"} · {device.app_version ?? "—"} · Trial: {date(device.trial_ends_at)} · Last seen: {date(device.last_seen_at)}</small></div></div>)}</section> : null}
+        {tab === "subscriptions" ? <section className="admin-card"><h2>Subscriptions ({dashboard?.subscriptions.length ?? 0})</h2>{dashboard?.subscriptions.map(sub => <div className="admin-row" key={sub.id}><div><b>{sub.email ?? sub.user_id}</b><small>{sub.plan_code} · {money(sub.amount_tzs)} · {sub.status} · {date(sub.starts_at)} hadi {date(sub.ends_at)}</small></div></div>)}</section> : null}
+        {tab === "payments" ? <section className="admin-card"><h2>Historia ya malipo ({dashboard?.payments.length ?? 0})</h2>{dashboard?.payments.map(payment => <div className="admin-row super-admin-payment" key={payment.id}><div><b>{money(payment.amount_tzs)} · {payment.status}</b><small>{payment.email ?? payment.user_id} · {payment.payer_phone ?? "Simu —"} · Ref: {payment.provider_reference ?? "—"} · {date(payment.submitted_at)}</small>{payment.review_note ? <small>Maelezo: {payment.review_note}</small> : null}</div>{payment.status === "pending" ? <div className="admin-actions"><button disabled={loading} onClick={() => void review(payment.id, "confirm")}>Thibitisha</button><button disabled={loading} onClick={() => void review(payment.id, "reject")}>Kataa</button></div> : null}</div>)}</section> : null}
+        <footer className="super-admin-footer"><span>MAMU Control Center · Ulinzi wa server unathibitisha role ya Super Admin kwa kila ombi.</span><a href="/">Fungua MAMU</a></footer>
+      </div>
+    </div>
   </main>;
 }
