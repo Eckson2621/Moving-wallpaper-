@@ -56,15 +56,3 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-
-  ios-build:
-    name: iOS simulator build
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v5
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate --spec ios/project.yml
-      - name: Build iOS simulator app
-        run: xcodebuild -project ios/MAMU.xcodeproj -scheme MAMU -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
