@@ -18,6 +18,16 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 
+data class WallpaperItem(
+    val id: String,
+    val title: String,
+    val description: String,
+    val categoryId: String,
+    val assetPath: String?,
+    val motionUrl: String?,
+    val premium: Boolean
+)
+
 object MamuSupabase {
     private const val PROJECT_URL = BuildConfig.SUPABASE_URL
     private const val PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
@@ -52,10 +62,10 @@ object MamuSupabase {
         )
     }
 
-    suspend fun firstPublishedMotionUrl(): String? {
-        val session = client.auth.currentSessionOrNull() ?: return null
-        val catalogueUrl = URL("$PROJECT_URL/rest/v1/wallpapers?select=asset_path,motion_url&is_published=eq.true&order=sort_order.asc&limit=1")
-        val catalogue = (catalogueUrl.openConnection() as HttpURLConnection).apply {
+    suspend fun fetchCategories(): Map<String, String> {
+        val session = client.auth.currentSessionOrNull() ?: return emptyMap()
+        val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_categories?select=id,name,slug&is_active=eq.true&order=sort_order.asc")
+        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000
@@ -63,16 +73,45 @@ object MamuSupabase {
             setRequestProperty("Authorization", "Bearer ${session.accessToken}")
             setRequestProperty("Accept", "application/json")
         }
-        val rows = JSONArray(catalogue.inputStream.bufferedReader().use { it.readText() })
-        catalogue.disconnect()
-        if (rows.length() == 0) return null
-        val row = rows.getJSONObject(0)
-        if (!row.isNull("motion_url")) {
-            row.optString("motion_url").takeIf { it.startsWith("https://") }?.let { return it }
+        val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        connection.disconnect()
+        return (0 until rows.length()).associate { index ->
+            val row = rows.getJSONObject(index)
+            row.getString("id") to row.optString("name", row.optString("slug"))
         }
-        if (row.isNull("asset_path")) return null
+    }
 
-        val path = row.getString("asset_path")
+    suspend fun fetchPublishedWallpapers(): List<WallpaperItem> {
+        val session = client.auth.currentSessionOrNull() ?: return emptyList()
+        val endpoint = URL("$PROJECT_URL/rest/v1/wallpapers?select=id,title,description,asset_path,motion_url,is_premium,category_id&is_published=eq.true&order=is_premium.asc,sort_order.asc&limit=60")
+        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Accept", "application/json")
+        }
+        val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        connection.disconnect()
+        return (0 until rows.length()).map { index ->
+            val row = rows.getJSONObject(index)
+            WallpaperItem(
+                id = row.getString("id"),
+                title = row.optString("title", "MAMU Moving Wallpaper"),
+                description = row.optString("description", ""),
+                categoryId = row.optString("category_id", ""),
+                assetPath = if (row.isNull("asset_path")) null else row.optString("asset_path"),
+                motionUrl = if (row.isNull("motion_url")) null else row.optString("motion_url"),
+                premium = row.optBoolean("is_premium", true)
+            )
+        }
+    }
+
+    suspend fun signedMotionUrl(item: WallpaperItem): String? {
+        item.motionUrl?.takeIf { it.startsWith("https://") }?.let { return it }
+        val path = item.assetPath ?: return null
+        val session = client.auth.currentSessionOrNull() ?: return null
         val encodedPath = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8") }
         val signingUrl = URL("$PROJECT_URL/storage/v1/object/sign/mamu-motion/$encodedPath")
         val signing = (signingUrl.openConnection() as HttpURLConnection).apply {
@@ -85,10 +124,26 @@ object MamuSupabase {
             setRequestProperty("Content-Type", "application/json")
         }
         signing.outputStream.use { it.write(JSONObject().put("expiresIn", 3600).toString().toByteArray()) }
+        val status = signing.responseCode
+        if (status !in 200..299) {
+            signing.errorStream?.close()
+            signing.disconnect()
+            return null
+        }
         val response = JSONObject(signing.inputStream.bufferedReader().use { it.readText() })
         signing.disconnect()
         val signed = response.optString("signedURL")
         if (signed.isBlank()) return null
         return if (signed.startsWith("https://")) signed else "$PROJECT_URL/storage/v1$signed"
     }
+
+    suspend fun firstPublishedMotionUrl(): String? {
+        val items = fetchPublishedWallpapers()
+        for (item in items) {
+            val url = try { signedMotionUrl(item) } catch (_: Exception) { null }
+            if (url != null) return url
+        }
+        return null
+    }
+
 }
