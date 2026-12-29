@@ -55,6 +55,7 @@ export default function App() {
   const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
   const [paymentInfo,setPaymentInfo] = useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo bado hayajawashwa."});
   const [paymentPlan,setPaymentPlan] = useState<"monthly"|"yearly">("monthly");
+  const [currentPlan,setCurrentPlan] = useState<string>("free");
   const [payerPhone,setPayerPhone] = useState("");
   const [paymentReference,setPaymentReference] = useState("");
   const [paymentMessage,setPaymentMessage] = useState("");
@@ -75,9 +76,10 @@ export default function App() {
         const key = "mamu.device.token.v1";
         let deviceToken = window.localStorage.getItem(key);
         if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
-        const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.1.0" } });
-        if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
-        setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
+        const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+        if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
+        const {data:deviceTrial}=await supabase.from("device_profiles").select("trial_started_at,trial_ends_at").eq("user_id",session.user.id).maybeSingle();
+        if(deviceTrial?.trial_ends_at){setTrialEndsAt(deviceTrial.trial_ends_at);setTrialStatus(new Date(deviceTrial.trial_ends_at).getTime()>Date.now()?"trial_active":"trial_expired")}
       } catch { setTrialStatus("unavailable"); /* browsing remains available if trial service is temporarily offline */ }
       const [c,w,t,v,p,s]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
@@ -85,14 +87,14 @@ export default function App() {
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
         supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle(),
-        supabase.from("subscriptions").select("ends_at").eq("status","active").gt("ends_at",new Date().toISOString()).order("ends_at",{ascending:false}).limit(1).maybeSingle()
+        supabase.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
       if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
-      if(s.data?.ends_at)setSubscriptionEndsAt(s.data.ends_at);
+      if(s.data){setCurrentPlan(s.data.plan_code??"free");setSubscriptionEndsAt(s.data.ends_at??null)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
@@ -116,8 +118,9 @@ export default function App() {
     return()=>window.clearInterval(timer);
   },[locationEnabled,refreshLocalWeather]);
   const submitPayment=async()=>{if(!supabase)return;if(!payerPhone.trim()||!paymentReference.trim()){setPaymentMessage("Jaza namba ya simu uliyolipia na transaction ID.");return}setPaymentSubmitting(true);const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:paymentPlan,payer_phone:payerPhone.trim(),provider_reference:paymentReference.trim()}});setPaymentMessage(error?error.message:(data?.status==="pending_review"?"Ombi lako limepokelewa. Linasubiri uthibitisho wa Finance Admin.":"Ombi limetumwa."));if(!error){setPaymentReference("");}setPaymentSubmitting(false)};
-  const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query,mode,lockedId]);
-  const hasPremiumAccess=(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const visible=useMemo(()=>availableWalls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[availableWalls,category,query,mode,lockedId]);
+  const hasPremiumAccess=currentPlan==="pro_lifetime"||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const availableWalls=hasPremiumAccess?walls:walls.filter(w=>!w.premium).slice(0,30);
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
