@@ -27,6 +27,13 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript check and Vite production build
         run: npm run build
+      - name: Upload web production bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mamu-web-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
 
   android-build:
     name: Android live wallpaper build
@@ -42,4 +49,11 @@ jobs:
           gradle-version: 8.14.4
       - name: Assemble Android debug APK
         run: gradle -p android assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mamu-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
