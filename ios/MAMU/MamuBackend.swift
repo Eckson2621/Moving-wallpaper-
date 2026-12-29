@@ -56,7 +56,8 @@ final class MamuBackend: ObservableObject {
             _ = try? await request("functions/v1/track-device", method: "POST", token: token, body: [
                 "platform": "ios",
                 "device_token": device,
-                "app_version": "0.1.0"
+                "app_version": "0.1.0",
+                "timezone_name": TimeZone.current.identifier
             ])
             let trial = try? await request("functions/v1/start-trial", method: "POST", token: token, body: [
                 "platform": "ios",
