@@ -39,8 +39,8 @@ export default function App() {
   const [variants,setVariants] = useState<Record<string,MotionVariant[]>>({});
   const [category,setCategory] = useState("all");
   const [query,setQuery] = useState("");
-  const [mode,setMode] = useState<"smart_auto"|"manual">("smart_auto");
-  const [lockedId,setLockedId] = useState<string|null>(null);
+  const [mode,setMode] = useState<"smart_auto"|"manual">(()=>{try{return window.localStorage.getItem("mamu.mode")==="manual"?"manual":"smart_auto"}catch{return "smart_auto"}});
+  const [lockedId,setLockedId] = useState<string|null>(()=>{try{return window.localStorage.getItem("mamu.locked-wallpaper")}catch{return null}});
   const [menu,setMenu] = useState(false);
   const [plans,setPlans] = useState(false);
   const [locationEnabled,setLocationEnabled] = useState(false);
@@ -57,6 +57,7 @@ export default function App() {
   const [paymentSubmitting,setPaymentSubmitting] = useState(false);
   const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
+  useEffect(()=>{try{window.localStorage.setItem("mamu.mode",mode);if(lockedId)window.localStorage.setItem("mamu.locked-wallpaper",lockedId);else window.localStorage.removeItem("mamu.locked-wallpaper")}catch{}},[mode,lockedId]);
   useEffect(()=>{
     // The private admin route must not be silently converted into an anonymous customer session.
     if(window.location.pathname === "/admin" || !supabase)return;
@@ -109,7 +110,7 @@ export default function App() {
   },[locationEnabled,refreshLocalWeather]);
   const submitPayment=async()=>{if(!supabase)return;if(!payerPhone.trim()||!paymentReference.trim()){setPaymentMessage("Jaza namba ya simu uliyolipia na transaction ID.");return}setPaymentSubmitting(true);const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:paymentPlan,payer_phone:payerPhone.trim(),provider_reference:paymentReference.trim()}});setPaymentMessage(error?error.message:(data?.status==="pending_review"?"Ombi lako limepokelewa. Linasubiri uthibitisho wa Finance Admin.":"Ombi limetumwa."));if(!error){setPaymentReference("");}setPaymentSubmitting(false)};
   const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query,mode,lockedId]);
-  const context={hour:new Date().getHours(),weather,regionCode:region};
+  const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header>
