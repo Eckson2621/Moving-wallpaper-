@@ -197,6 +197,48 @@ const CURATED: CuratedItem[] = [
     category: "african-tourism", country: "KE", region: "east", location: "Amboseli, southern Kenya",
     tags: ["Kenya", "Amboseli", "Makazi", "Mandhari", "Utalii"],
   },
+
+  {
+    fileTitle: "File:Erin-Ijesha Waterfalls.webm",
+    slug: "nigeria-erin-ijesha-waterfalls-motion",
+    title: "Maporomoko ya Erin-Ijesha",
+    description: "Maji yakishuka katika maporomoko ya Erin-Ijesha nchini Nigeria.",
+    category: "african-waterways", country: "NG", region: "west", location: "Erin-Ijesha Waterfalls, Osun State, Nigeria",
+    tags: ["Nigeria", "Erin-Ijesha", "Maporomoko", "Maji", "Asili"],
+  },
+  {
+    fileTitle: "File:Guta in town.webm",
+    slug: "tanzania-guta-in-town-motion",
+    title: "Mwendo wa Maisha ya Mjini Tanzania",
+    description: "Klipu fupi ya maisha ya mjini iliyowasilishwa kwenye mkusanyiko wa Africa on the Move kutoka Tanzania.",
+    category: "tanzania-dynamic", country: "TZ", region: "east", location: "Tanzania (Commons source attribution)",
+    tags: ["Tanzania", "Maisha ya mjini", "Usafiri", "Africa on the Move"], sceneType: "city",
+  },
+  {
+    fileTitle: "File:Estuary 7770.webm",
+    slug: "ghana-anyanui-adziza-estuary-motion",
+    title: "Mwinuko wa Maji wa Anyanui na Adziza",
+    description: "Mandhari ya estuary kati ya Anyanui na Adziza nchini Ghana.",
+    category: "african-waterways", country: "GH", region: "west", location: "Between Anyanui and Adziza, Ghana",
+    tags: ["Ghana", "Anyanui", "Adziza", "Estuary", "Maji", "Pwani"],
+  },
+  {
+    fileTitle: "File:Cape Point, South Africa.webm",
+    slug: "south-africa-cape-point-clouds-motion",
+    title: "Mawingu ya Cape Point",
+    description: "Mawingu yakisafiri kutoka upande wa Bahari ya Atlantiki kuelekea False Bay karibu na Cape Point.",
+    category: "african-oceans-coasts", country: "ZA", region: "south", location: "Cape Point, Western Cape, South Africa",
+    tags: ["South Africa", "Cape Point", "Mawingu", "Bahari ya Atlantiki", "Pwani"],
+  },
+  {
+    fileTitle: "File:Cape Town Beach Sunset.webm",
+    slug: "south-africa-cape-town-beach-sunset-motion",
+    title: "Machweo ya Pwani ya Cape Town",
+    description: "Mandhari ya machweo katika ufukwe wa Cape Town, Afrika Kusini.",
+    category: "african-oceans-coasts", country: "ZA", region: "south", location: "Cape Town, Western Cape, South Africa",
+    tags: ["South Africa", "Cape Town", "Machweo", "Pwani", "Bahari"],
+  },
+
 ];
 
 function clean(value: unknown): string {
