@@ -15,8 +15,8 @@ type CuratedItem = {
   title: string;
   description: string;
   category: string;
-  country: string;
-  region: string;
+  country: string | null;
+  region: string | null;
   location: string;
   tags: string[];
   sceneType?: "nature" | "city";
@@ -97,6 +97,47 @@ const CURATED: CuratedItem[] = [
     description: "Tembo wa msituni wakikusanyika katika uwanda wa Dzanga Bai, Central African Republic.",
     category: "african-wildlife", country: "CF", region: "central", location: "Dzanga Bai, Dzanga-Sangha Special Reserve, Central African Republic",
     tags: ["Central African Republic", "Dzanga Bai", "Tembo wa msituni", "Misitu", "Wanyamapori"],
+  },,
+
+  {
+    fileTitle: "File:Side view video of Kawaida Waterfall cascading, Cianda, Kiambu County.webm",
+    slug: "kenya-kawaida-waterfall-motion",
+    title: "Maporomoko ya Kawaida",
+    description: "Maji yakitiririka kutoka kwenye miamba na kuingia kwenye bwawa dogo, yakizungukwa na mimea ya kijani katika Kiambu, Kenya.",
+    category: "african-waterways", country: "KE", region: "east", location: "Cianda, Kiambu County, Kenya",
+    tags: ["Kenya", "Kiambu", "Kawaida", "Maporomoko", "Maji", "Misitu"],
+  },
+  {
+    fileTitle: "File:Green leaf.webm",
+    slug: "nigeria-potiskum-green-forest-motion",
+    title: "Majani Mabichi ya Msitu wa Potiskum",
+    description: "Majani ya mti wa kijani katika msitu wa Potiskum, kaskazini mwa Nigeria.",
+    category: "african-forests-plants", country: "NG", region: "west", location: "Potiskum, Yobe State, Nigeria",
+    tags: ["Nigeria", "Potiskum", "Msitu", "Mimea", "Majani", "Asili"],
+  },
+  {
+    fileTitle: "File:Bog Mount Kenya.webm",
+    slug: "kenya-mount-kenya-boggy-heathland-motion",
+    title: "Nyanda za Juu za Mlima Kenya",
+    description: "Mandhari ya nyanda zenye unyevunyevu na mimea ya milimani kwenye Mlima Kenya.",
+    category: "african-landscapes", country: "KE", region: "east", location: "Mount Kenya, Kenya",
+    tags: ["Kenya", "Mlima Kenya", "Milima", "Nyanda za juu", "Mimea"],
+  },
+  {
+    fileTitle: "File:Africa 45.webm",
+    slug: "egypt-africa-climate-weather-motion",
+    title: "Hali ya Hewa ya Afrika Kaskazini",
+    description: "Mandhari ya hali ya hewa kutoka Misri, katika mkusanyiko wa Climate and Weather in Africa.",
+    category: "african-skies-weather", country: "EG", region: "north", location: "Egypt",
+    tags: ["Misri", "Afrika Kaskazini", "Hali ya hewa", "Anga", "Mawingu"],
+  },
+  {
+    fileTitle: "File:Africa Vegetation Mosaic Time-lapse 2019 (50908251776).webm",
+    slug: "africa-vegetation-mosaic-satellite-timelapse",
+    title: "Mabadiliko ya Uoto wa Afrika",
+    description: "Mfululizo mfupi wa picha za satelaiti unaoonyesha mabadiliko ya uoto wa Afrika.",
+    category: "african-landscapes", country: null, region: null, location: "Afrika",
+    tags: ["Afrika", "Uoto", "Misitu", "Satelaiti", "Time-lapse"],
   },
 ];
 
@@ -107,9 +148,11 @@ function clean(value: unknown): string {
 function licenseAllowed(name: string, url: string): boolean {
   const n = name.toLowerCase();
   const u = url.toLowerCase();
-  return (n.includes("cc by 4.0") || n.includes("cc by-sa 4.0")) &&
-    (u.includes("creativecommons.org/licenses/by/4.0") ||
-     u.includes("creativecommons.org/licenses/by-sa/4.0"));
+  const ccBy4 = n.includes("cc by 4.0") && u.includes("creativecommons.org/licenses/by/4.0");
+  const ccBySa4 = n.includes("cc by-sa 4.0") && u.includes("creativecommons.org/licenses/by-sa/4.0");
+  const ccBy2 = n.includes("cc by 2.0") && u.includes("creativecommons.org/licenses/by/2.0");
+  const cc0 = n.includes("cc0 1.0") && u.includes("creativecommons.org/publicdomain/zero/1.0");
+  return ccBy4 || ccBySa4 || ccBy2 || cc0;
 }
 async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem) {
   const { data: existing } = await db.from("wallpapers").select("id").eq("slug", item.slug).maybeSingle();
@@ -191,7 +234,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
     const { error: variantError } = await db.from("wallpaper_motion_variants").insert({
       wallpaper_id: wallpaper.id, variant_code: "default_loop", asset_path: videoPath,
       poster_path: posterPath, motion_type: "video", time_windows: [], weather_conditions: [],
-      region_codes: [item.region], priority: 0, is_active: true,
+      region_codes: item.region ? [item.region] : [], priority: 0, is_active: true,
     });
     if (variantError) {
       await db.from("wallpapers").delete().eq("id", wallpaper.id);
