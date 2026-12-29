@@ -13,6 +13,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import java.util.Calendar
 import kotlin.math.sin
 
@@ -25,7 +30,28 @@ class MamuWallpaperService : WallpaperService() {
         private var player: MediaPlayer? = null
         private var playerPrepared = false
         private val startedAt = SystemClock.elapsedRealtime()
+        private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        private val refreshTask = object : Runnable {
+            override fun run() {
+                if (!visibleNow) return
+                val selectedId = getSharedPreferences("mamu_wallpaper", MODE_PRIVATE).getString("wallpaper_id", null)
+                if (!selectedId.isNullOrBlank()) {
+                    refreshScope.launch {
+                        try {
+                            val item = MamuSupabase.fetchPublishedWallpapers().firstOrNull { it.id == selectedId }
+                            val refreshedUrl = item?.let { MamuSupabase.signedMotionUrl(it) }
+                            if (!refreshedUrl.isNullOrBlank()) {
+                                setMotionUrl(applicationContext, refreshedUrl, selectedId)
+                                handler.post { if (visibleNow) loadMotionOrAnimate() }
+                            }
+                        } catch (_: Exception) { }
+                    }
+                }
+                handler.postDelayed(this, 45L * 60L * 1000L)
+            }
+        }
 
         private val frameTask = object : Runnable {
             override fun run() {
