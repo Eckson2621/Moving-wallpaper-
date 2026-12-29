@@ -3,6 +3,8 @@ import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, 
 import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
 import AdminConsole from "./components/AdminConsole";
+import SubscriptionPlans from "./components/SubscriptionPlans";
+import SuperAdminDashboard from "./components/SuperAdminDashboard";
 import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
