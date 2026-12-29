@@ -1,24 +1,39 @@
-# MAMU — Moving Wallpapers & Call Themes
+# MAMU — Moving Wallpapers & African Stories
 
-MAMU is an independent Android/iPhone moving-wallpaper and call-theme product. It is not connected to other EAM applications.
+MAMU is an independent Android/iPhone moving-wallpaper product with a web discovery preview. It is not connected to AMWEMARI, MUHIBU, EAM PESA, MwampajaSports or other EAM applications.
 
 ## Product rules
-- MAMU is a **moving wallpaper** product: published wallpaper content must be motion media (looping MP4/WebM, layered motion, or iOS Live Photo). A still image may be used only as a poster/thumbnail, never presented as the final wallpaper.
-- Smart Auto is the default: scene variants can be selected by local time, weather and region. Manual mode lets the user lock a chosen scene. If location is declined, use time-only adaptation; if weather is unavailable, retain motion and use a neutral scene.
-- Content includes emotions (love, sadness, happiness, motivation), African history and commanders, tourism, cultural values, Tanzania dynamic scenes, and regional collections across East, West, North, Central and Southern Africa.
+- MAMU is a **moving wallpaper** product. A published wallpaper must have looping motion media (MP4/WebM, layered motion, or a valid iOS Live Photo). A still image is only a poster/thumbnail and must never be presented as the final wallpaper.
+- Smart Auto is the default: scene variants are selected by local time, opted-in local weather and African region. Manual mode lets a user lock a selected scene. If location is declined, use time-only adaptation; if weather is unavailable, keep motion and use a neutral variant.
+- Collections include love, sadness, happiness, motivation, African commanders and historical figures, tourism, cultural values, Tanzania dynamic scenes, and regional collections across East, West, North, Central and Southern Africa.
 - Historical and cultural editorial content must be source-backed and accurately contextualized.
 - Seven-day first-use trial; TSh 5,000 monthly; TSh 50,000 yearly.
+- Customers browse without an email/password gate. Admin access is separate and role-protected.
 
-## Architecture
-- Supabase project: atxnwuwdvpkatewpgzft.
-- Cloudflare Pages is the web preview/delivery layer; native Android/iOS wallpaper services are separate deliverables.
-- Anonymous sessions avoid an email/password gate. Trial issuance must be server-controlled; local storage alone is not abuse protection.
-- Never expose service-role or secret keys in the client.
+## Current implementation
+- Supabase project: `atxnwuwdvpkatewpgzft`.
+- Database catalog includes 22 wallpaper categories, 5 African regions, 55 African countries, wallpaper records, time/weather/region motion variants, editorial history/culture records, device trial profiles, subscriptions, payment records and admin roles. RLS is enabled on the public tables.
+- Supabase Edge Functions: `start-trial`, `manage-admin`, `submit-payment`, and `review-payment`.
+- MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
+- Storage uses a private `mamu-motion` bucket and public `mamu-posters` bucket. Video upload limit is 50 MB; poster limit is 5 MB.
+- Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
+- Android has an initial native `WallpaperService` live-wallpaper engine with continuously animated clouds, light, stars and horizon; users choose it through the Android wallpaper picker.
 
-## Native platform reality
-- Android needs a native live-wallpaper service and system permission for actual home/lock-screen moving wallpaper.
-- iOS needs user-mediated Live Photo/wallpaper setting workflows. A third-party app cannot replace the normal cellular incoming-call screen; CallKit is for VoIP integration, not replacing carrier-call UI.
-- Web previews demonstrate motion but cannot install system wallpapers.
+## Platform constraints and remaining work
+- **Android:** the native live wallpaper service is an initial working engine, not yet connected to the full MAMU catalogue or the time/weather/region variant downloader. Real Tanzania and pan-African scene videos, remote signed-media playback, battery/performance testing and release signing remain.
+- **iPhone:** a native SwiftUI/Xcode target and valid paired Live Photo creation/export workflow are still required. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
+- **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
+- **Payments:** manual payment requests and finance review are implemented, but payment receiving is deliberately disabled until the Super Admin configures and verifies the recipient details.
+- **Deployment:** GitHub branch/PR is still under validation. Do not merge or call production live until CI passes and the Cloudflare Pages deployment is verified.
+- **Security:** service-role/secret keys stay server-side. Admin and payment actions run through authenticated Edge Functions and database routines; no secret key belongs in the browser.
 
-## Current scope status
-This repository began as a responsive web scaffold. The additive pan-African/motion data migration and browser motion preview engine are being built first. Native app projects, original motion assets, admin upload/review screens, server-side trial issuance, payment verification and production deployment validation are still separate work items.
+## Local development
+```bash
+npm install
+npm run build
+```
+
+Android debug build:
+```bash
+gradle -p android assembleDebug
+```
