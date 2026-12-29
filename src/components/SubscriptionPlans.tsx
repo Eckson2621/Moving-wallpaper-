@@ -1,11 +1,17 @@
 import {useEffect,useState} from "react";
 import {supabase} from "../lib/supabase";
 
-type PlanCode="monthly"|"yearly";
+type PlanCode="pro_monthly"|"pro_yearly"|"pro_lifetime";
 type PaymentInfo={enabled:boolean;provider:string;recipient_name:string;recipient_number:string;instructions:string};
 
+const plans:{code:PlanCode;eyebrow:string;price:string;duration:string;description:string}[]=[
+ {code:"pro_monthly",eyebrow:"PRO MONTHLY",price:"TSh 3,500",duration:"Siku 30",description:"Mpango wa mwezi"},
+ {code:"pro_yearly",eyebrow:"PRO YEARLY · Okoa zaidi",price:"TSh 25,000",duration:"Siku 365",description:"Mpango wa mwaka"},
+ {code:"pro_lifetime",eyebrow:"PRO LIFETIME",price:"TSh 65,000",duration:"Mara moja · Bila kuisha",description:"Lipa mara moja, tumia bila kikomo"},
+];
+
 export default function SubscriptionPlans(){
- const [plan,setPlan]=useState<PlanCode>("monthly");
+ const [plan,setPlan]=useState<PlanCode>("pro_monthly");
  const [payment,setPayment]=useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo ya MAMU bado hayajawashwa."});
  const [phone,setPhone]=useState("");
  const [reference,setReference]=useState("");
@@ -15,18 +21,17 @@ export default function SubscriptionPlans(){
  const submit=async()=>{
   if(!supabase)return;
   if(!/^\\+?[0-9]{9,15}$/.test(phone.trim())){setMessage("Weka namba sahihi ya simu uliyotumia kulipia.");return}
-  if(reference.trim().length<5){setMessage("Weka transaction ID ya muamala.");return}
+  if(reference.trim().length<4){setMessage("Weka transaction ID ya muamala.");return}
   setBusy(true);
   const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:plan,payer_phone:phone.trim(),provider_reference:reference.trim()}});
-  setMessage(error?error.message:(data?.status==="pending_review"?"Ombi limepokelewa. Subscription itawashwa baada ya Finance Admin kuthibitisha muamala.":"Ombi limetumwa."));
+  setMessage(error?error.message:(data?.status==="pending"?"Ombi limepokelewa. Subscription itawashwa baada ya Super Admin kuthibitisha muamala.":"Ombi limetumwa."));
   if(!error){setPhone("");setReference("")}
   setBusy(false);
  };
  return <section id="plans" className="section plans">
-  <div className="heading center"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua <em>mpango wako.</em></h2><p>Jaribio la siku 7 kwa mtumiaji mpya. Hakuna auto-renewal; subscription huanza baada ya malipo kuthibitishwa.</p></div></div>
+  <div className="heading center"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua <em>mpango wako.</em></h2><p>Jaribio la siku 7 kwa mtumiaji mpya. Hakuna auto-renewal; muda wa Pro huanza baada ya Super Admin kuthibitisha malipo.</p></div></div>
   <div className="plansGrid">
-   <button type="button" className={plan==="monthly"?"plan-card featured":"plan-card"} onClick={()=>setPlan("monthly")}><span className="eyebrow">MONTHLY</span><strong>TSh 5,000</strong><small>Siku 30</small><span>Chagua mpango wa mwezi</span></button>
-   <button type="button" className={plan==="yearly"?"plan-card featured":"plan-card"} onClick={()=>setPlan("yearly")}><span className="eyebrow">YEARLY · Okoa zaidi</span><strong>TSh 50,000</strong><small>Siku 365</small><span>Chagua mpango wa mwaka</span></button>
+   {plans.map(item=><button key={item.code} type="button" className={plan===item.code?"plan-card featured":"plan-card"} onClick={()=>setPlan(item.code)}><span className="eyebrow">{item.eyebrow}</span><strong>{item.price}</strong><small>{item.duration}</small><span>{item.description}</span></button>)}
   </div>
   {payment.enabled&&payment.recipient_number?<div className="payment-form subscription-payment">
    <span className="eyebrow">MALIPO YA MAMU · {payment.provider}</span>
