@@ -10,7 +10,7 @@ Deno.serve(async(req)=>{
  if(!url||!anon||!service||!auth?.startsWith("Bearer "))return reply({error:"unauthorized"},401);
  const userClient=createClient(url,anon,{auth:{persistSession:false},global:{headers:{Authorization:auth}}});
  const {data:{user},error:userError}=await userClient.auth.getUser();
- if(userError||!user)return reply({error:"invalid_session"},401);
+ if(userError||!user||user.is_anonymous)return reply({error:"permanent_admin_identity_required"},401);
  const admin=createClient(url,service,{auth:{persistSession:false}});
  const {data:callerRole}=await admin.from("admin_roles").select("role").eq("user_id",user.id).maybeSingle();
  if(callerRole?.role!=="super_admin")return reply({error:"forbidden"},403);
@@ -33,7 +33,7 @@ Deno.serve(async(req)=>{
  if(listed.error)return reply({error:"user_lookup_failed"},500);
  let target=listed.data.users.find(u=>u.email?.toLowerCase()===email);
  if(!target&&body.action==="grant"){
-  const created=await admin.auth.admin.createUser({email,email_confirm:true,user_metadata:{mamu_invited_role:body.role}});
+  const created=await admin.auth.admin.inviteUserByEmail(email);
   if(created.error)return reply({error:"user_create_failed"},409);
   target=created.data.user;
  }
