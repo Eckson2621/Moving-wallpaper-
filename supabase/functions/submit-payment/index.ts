@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
  const phone=typeof body.payer_phone==="string"?body.payer_phone.trim():"";
  const reference=typeof body.provider_reference==="string"?body.provider_reference.trim().slice(0,120):"";
  if(!/^\+?[0-9]{9,15}$/.test(phone))return reply({error:"valid_payer_phone_required"},400);
- if(reference.length<4)return reply({error:"airtel_transaction_reference_required"},400);
+ if(reference.length<4)return reply({error:"payment_transaction_reference_required"},400);
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:cfg}=await admin.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle();
  const payment=cfg?.value as {enabled?:boolean;provider?:string;recipient_name?:string;recipient_number?:string;instructions?:string}|null;
@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  if(pending?.length)return reply({error:"pending_payment_exists",payment_id:pending[0].id},409);
  const {data:sub,error:se}=await admin.from("subscriptions").insert({user_id:u.user.id,plan_code:plan,amount_tzs:amount,status:"pending",starts_at:null,ends_at:null}).select("id").single();
  if(se||!sub)return reply({error:"subscription_request_failed"},500);
- const {data:record,error:pe}=await admin.from("payment_records").insert({user_id:u.user.id,subscription_id:sub.id,amount_tzs:amount,currency:"TZS",provider:"Airtel Money Lipa Namba",payer_phone:phone,provider_reference:reference,status:"pending"}).select("id,submitted_at").single();
+ const {data:record,error:pe}=await admin.from("payment_records").insert({user_id:u.user.id,subscription_id:sub.id,amount_tzs:amount,currency:"TZS",provider:payment.provider??"Mobile Money",payer_phone:phone,provider_reference:reference,status:"pending"}).select("id,submitted_at").single();
  if(pe||!record){await admin.from("subscriptions").delete().eq("id",sub.id);return reply({error:"payment_request_failed"},500)}
  return reply({status:"pending",payment_id:record.id,subscription_id:sub.id,plan_code:plan,amount_tzs:amount,currency:"TZS",submitted_at:record.submitted_at,recipient_name:payment.recipient_name??"",recipient_number:payment.recipient_number,provider:payment.provider??"Airtel Money Lipa Namba",instructions:payment.instructions??""},201);
 });
