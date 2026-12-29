@@ -19,7 +19,8 @@ const demos: Card[] = [
   {id:"joy",title:"Sikukuu ya Furaha",description:"Rangi, ngoma na shangwe za pamoja.",cat:"happiness",preview:null,motion:null,premium:false,dynamic:false,tone:"joy",tags:["Furaha","Utamaduni"]},
   {id:"heritage",title:"Urithi wa Mashujaa",description:"Maktaba ya historia ya viongozi na makamanda wa Afrika.",cat:"african-history",preview:null,motion:null,premium:true,dynamic:false,tone:"hero",tags:["Historia","Afrika"]},
   {id:"values",title:"Utu na Mshikamano",description:"Maadili ya heshima, ukarimu na kusaidiana katika jamii.",cat:"african-values",preview:null,motion:null,premium:false,dynamic:false,tone:"culture",tags:["Maadili","Utu"]},
-  {id:"serengeti",title:"Serengeti — Safari",description:"Wanyamapori wakitembea katika nyanda za savanna.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"savanna",tags:["Serengeti","Wanyamapori"]}
+  {id:"serengeti",title:"Serengeti — Safari",description:"Wanyamapori wakitembea katika nyanda za savanna.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"savanna",tags:["Serengeti","Wanyamapori"]},
+  {id:"call-theme-demo",title:"Call Screen — Mwangaza",description:"Muonekano wa mandhari hai kwa skrini ya simu; upatikanaji hutegemea mfumo wa simu.",cat:"call-screen",preview:null,motion:null,premium:true,dynamic:false,tone:"neon",tags:["Call Screen","Theme"],callTheme:true}
 ];
 const toneMap: Record<string,string> = { romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
 function getRegionFromTimezone(): string | null {
@@ -37,7 +38,8 @@ export default function App() {
   const [variants,setVariants] = useState<Record<string,MotionVariant[]>>({});
   const [category,setCategory] = useState("all");
   const [query,setQuery] = useState("");
-  const [mode,setMode] = useState<"smart_auto"|"manual">("smart_auto");\n  const [lockedId,setLockedId] = useState<string|null>(null);
+  const [mode,setMode] = useState<"smart_auto"|"manual">("smart_auto");
+  const [lockedId,setLockedId] = useState<string|null>(null);
   const [menu,setMenu] = useState(false);
   const [plans,setPlans] = useState(false);
   const [locationEnabled,setLocationEnabled] = useState(false);
