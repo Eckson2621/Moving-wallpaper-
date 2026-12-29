@@ -8,7 +8,7 @@ The native Android app now provides a published-wallpaper catalogue and a system
 - Loads published wallpaper records and active categories from the MAMU Supabase project. A user selects a catalogue entry, MAMU signs its private motion asset, saves the selected wallpaper ID and opens Android's system wallpaper picker.
 - Refreshes the signed URL for the selected wallpaper while the wallpaper is visible, so long-running wallpapers can continue after a short-lived media URL expires.
 - Premium media is delivered only when the account has an active trial or subscription under Storage RLS.
-- Smart Auto time/weather/region variant selection is not yet implemented in the native Android client; the web preview has the variant-selection engine. Android currently plays the selected base motion asset.
+- Native Smart Auto selects time- and African-region-tagged motion variants and refreshes the signed media URL every 15 minutes. Native weather-aware selection and GPS/Open-Meteo integration remain; the web preview already supports time, weather and region.
 - Test on real Android phones for system picker behaviour, video codecs, screen-lock behaviour, network loss, battery use and signed URL refresh.
 
 The catalogue must use short, optimized, seamless video loops. Poster images are thumbnails only and must never be used as the wallpaper itself.
