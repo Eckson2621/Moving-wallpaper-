@@ -301,6 +301,16 @@ const CURATED: CuratedItem[] = [
     tags: ["Ghana", "Ndege", "Mazingira asilia", "Wanyamapori", "Home and Habitat Africa"],
   },
 
+
+  {
+    fileTitle: "File:Forest elephants gathering at Dzanga Bai.webm",
+    slug: "central-africa-dzanga-bai-elephants-gathering-motion",
+    title: "Tembo wa Msitu Wakikusanyika Dzanga Bai",
+    description: "Tembo wa msituni wa Afrika wakikusanyika katika uwanda wa Dzanga Bai, Central African Republic.",
+    category: "african-wildlife", country: "CF", region: "central", location: "Dzanga Bai, Dzanga-Sangha Special Reserve, Central African Republic",
+    tags: ["Central African Republic", "Dzanga Bai", "Tembo wa msituni", "Misitu", "Wanyamapori"],
+  },
+
 ];
 
 function clean(value: unknown): string {
