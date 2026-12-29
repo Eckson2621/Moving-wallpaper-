@@ -13,7 +13,7 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 ## Current implementation
 - Supabase project: `atxnwuwdvpkatewpgzft`.
 - Database catalog includes 22 wallpaper categories, 5 African regions, 55 African countries, wallpaper records, time/weather/region motion variants, editorial history/culture records, device trial profiles, subscriptions, payment records and admin roles. RLS is enabled on the public tables.
-- Supabase Edge Functions: `start-trial`, `manage-admin`, `submit-payment`, and `review-payment`.
+- Supabase Edge Functions: `start-trial`, `track-device`, `manage-admin`, `submit-payment`, `review-payment`, `super-admin-dashboard`, and `consume-ai-generation`.
 - MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
 - Storage uses a private `mamu-motion` bucket and public `mamu-posters` bucket. Video upload limit is 50 MB; poster limit is 5 MB.
 - Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
