@@ -10,14 +10,14 @@ Deno.serve(async(req:Request)=>{
  const auth=req.headers.get("Authorization");if(!auth?.startsWith("Bearer "))return reply({error:"unauthorized"},401);
  const uc=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:auth}}});
  const {data:u,error:ue}=await uc.auth.getUser();if(ue||!u.user)return reply({error:"invalid_session"},401);
- let body:{platform?:string;device_token?:string;app_version?:string};try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
+ let body:{platform?:string;device_token?:string;app_version?:string;timezone_name?:string};try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
  if(!["android","ios","web"].includes(body.platform??""))return reply({error:"invalid_platform"},400);
  const token=typeof body.device_token==="string"?body.device_token.trim():"";if(token.length<16||token.length>256)return reply({error:"valid_device_token_required"},400);
  const hashValue=await hash("mamu-v1:"+body.platform+":"+token);
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:used}=await db.from("device_profiles").select("user_id").eq("device_hash",hashValue).maybeSingle();
  if(used&&used.user_id!==u.user.id)return reply({error:"device_already_registered"},409);
- if(used){const {error}=await db.from("device_profiles").update({last_seen_at:new Date().toISOString(),platform:body.platform,app_version:(body.app_version??"").slice(0,32)}).eq("user_id",u.user.id);if(error)return reply({error:"device_update_failed"},500)}
- else {const {error}=await db.from("device_profiles").insert({user_id:u.user.id,device_hash:hashValue,platform:body.platform,app_version:(body.app_version??"").slice(0,32),last_seen_at:new Date().toISOString()});if(error)return reply({error:"device_register_failed"},409)}
+ if(used){const {error}=await db.from("device_profiles").update({last_seen_at:new Date().toISOString(),platform:body.platform,app_version:(body.app_version??"").slice(0,32),timezone_name:(body.timezone_name??"").slice(0,80)}).eq("user_id",u.user.id);if(error)return reply({error:"device_update_failed"},500)}
+ else {const {error}=await db.from("device_profiles").insert({user_id:u.user.id,device_hash:hashValue,platform:body.platform,app_version:(body.app_version??"").slice(0,32),timezone_name:(body.timezone_name??"").slice(0,80),last_seen_at:new Date().toISOString()});if(error)return reply({error:"device_register_failed"},409)}
  return reply({status:"registered",platform:body.platform});
 });
