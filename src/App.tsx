@@ -24,8 +24,7 @@ const demos: Card[] = [
   {id:"call-theme-demo",title:"Call Screen — Mwangaza",description:"Muonekano wa mandhari hai kwa skrini ya simu; upatikanaji hutegemea mfumo wa simu.",cat:"call-screen",preview:null,motion:null,premium:true,dynamic:false,tone:"neon",tags:["Call Screen","Theme"],callTheme:true}
 ];
 const toneMap: Record<string,string> = { romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
-function getRegionFromTimezone(): string | null {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+function getRegionFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""): string | null {
   if (/Africa\/(Dar_es_Salaam|Nairobi|Kampala|Kigali|Bujumbura|Addis_Ababa|Mogadishu|Djibouti|Khartoum)/.test(zone)) return "east";
   if (/Africa\/(Lagos|Accra|Abidjan|Dakar|Bamako|Lome|Niamey|Conakry)/.test(zone)) return "west";
   if (/Africa\/(Cairo|Tunis|Tripoli|Algiers|Casablanca)/.test(zone)) return "north";
@@ -52,7 +51,8 @@ export default function App() {
   const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{
-    if(!supabase)return;
+    // The private admin route must not be silently converted into an anonymous customer session.
+    if(window.location.pathname === "/admin" || !supabase)return;
     let active=true;
     (async()=>{
       const {data:{session}}=await supabase.auth.getSession();
