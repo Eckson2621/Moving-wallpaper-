@@ -127,7 +127,7 @@ export default function App() {
       </section>
       <section className="trial"><div><span className="eyebrow">START YOUR JOURNEY</span><h2>Chagua Pro,<br/><em>pata siku 7 bure.</em></h2><p>Jaribu wallpapers zote, AI na vipengele vya Pro kwa siku saba kabla ya kuchagua malipo.</p></div><button className="btn" onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>See membership <ArrowRight/></button></section>
       <SubscriptionPlans/>
-    </main><footer><b>✦ MAMU</b><span>Android · iPhone · Web preview</span><span><a href="/privacy.html">Faragha</a> · <a href="/terms.html">Masharti</a> · <a href="/admin">Admin</a></span></footer>
+    </main><footer><b>✦ MAMU</b><span>Android Live Wallpaper · Web preview · iOS preview</span><span><a href="/privacy.html">Faragha</a> · <a href="/terms.html">Masharti</a> · <a href="/admin">Admin</a></span></footer>
 
   </div>;
 }
