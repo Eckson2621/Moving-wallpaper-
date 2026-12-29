@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:role}=await admin.from("admin_roles").select("role").eq("user_id",u.user.id).maybeSingle();
  if(role?.role!=="super_admin")return reply({error:"super_admin_required"},403);
- const {data,error}=await admin.rpc("review_mamu_payment",{p_payment_id:body.payment_id,p_decision:body.decision,p_reviewer:u.user.id,p_review_note:(body.review_note??"Airtel Lipa verified manually by Super Admin").slice(0,500)});
+ const {data,error}=await admin.rpc("review_mamu_payment",{p_payment_id:body.payment_id,p_decision:body.decision,p_reviewer:u.user.id,p_review_note:(body.review_note??"Mobile money payment verified manually by Super Admin").slice(0,500)});
  if(error)return reply({error:"payment_review_failed",detail:error.message},409);
  return reply({result:data?.[0]??data});
 });
