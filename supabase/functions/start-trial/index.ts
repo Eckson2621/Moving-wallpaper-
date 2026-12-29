@@ -1,111 +1,35 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
-async function sha256(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) return json({ error: "server_configuration_error" }, 500);
-
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return json({ error: "unauthorized" }, 401);
-
-  const userClient = createClient(supabaseUrl, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData.user) return json({ error: "invalid_session" }, 401);
-
-  let body: { platform?: string; device_token?: string; app_version?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
-  const platform = body.platform;
-  if (!platform || !["android", "ios", "web"].includes(platform)) return json({ error: "invalid_platform" }, 400);
-  const deviceToken = typeof body.device_token === "string" ? body.device_token.trim() : "";
-  if (deviceToken.length > 256) return json({ error: "invalid_device_token" }, 400);
-
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const userId = userData.user.id;
-  const { data: existing } = await admin.from("device_profiles")
-    .select("trial_started_at,trial_ends_at,platform")
-    .eq("user_id", userId).maybeSingle();
-
-  if (existing) {
-    await admin.from("device_profiles").update({ last_seen_at: new Date().toISOString() }).eq("user_id", userId);
-    const endsAt = existing.trial_ends_at ? new Date(existing.trial_ends_at) : null;
-    return json({
-      status: endsAt && endsAt.getTime() > Date.now() ? "trial_active" : "trial_expired",
-      trial_started_at: existing.trial_started_at,
-      trial_ends_at: existing.trial_ends_at,
-      platform: existing.platform,
-      new_trial: false,
-    });
-  }
-
-  const tokenMaterial = deviceToken || `mamu-user:${userId}`;
-  const deviceHash = await sha256(`mamu-v1:${platform}:${tokenMaterial}`);
-  const { data: usedDevice } = await admin.from("device_profiles")
-    .select("user_id,trial_ends_at").eq("device_hash", deviceHash).maybeSingle();
-  if (usedDevice && usedDevice.user_id !== userId) {
-    return json({ status: "trial_already_used_on_device", trial_ends_at: usedDevice.trial_ends_at, new_trial: false }, 409);
-  }
-
-  const { data: setting } = await admin.from("app_settings").select("value").eq("key", "trial_days").maybeSingle();
-  const configuredDays = Number(setting?.value ?? 7);
-  const trialDays = Number.isFinite(configuredDays) && configuredDays >= 1 && configuredDays <= 30 ? configuredDays : 7;
-  const startedAt = new Date();
-  const endsAt = new Date(startedAt.getTime() + trialDays * 24 * 60 * 60 * 1000);
-
-  const { error: insertError } = await admin.from("device_profiles").insert({
-    user_id: userId,
-    device_hash: deviceHash,
-    platform,
-    app_version: typeof body.app_version === "string" ? body.app_version.slice(0, 32) : null,
-    trial_started_at: startedAt.toISOString(),
-    trial_ends_at: endsAt.toISOString(),
-    last_seen_at: startedAt.toISOString(),
-  });
-  if (insertError) {
-    const { data: raced } = await admin.from("device_profiles")
-      .select("trial_started_at,trial_ends_at,platform").eq("user_id", userId).maybeSingle();
-    if (raced) return json({ status: "trial_active", trial_started_at: raced.trial_started_at, trial_ends_at: raced.trial_ends_at, platform: raced.platform, new_trial: false });
-    return json({ error: "trial_issue_failed" }, 409);
-  }
-
-  return json({
-    status: "trial_active",
-    trial_started_at: startedAt.toISOString(),
-    trial_ends_at: endsAt.toISOString(),
-    trial_days: trialDays,
-    platform,
-    new_trial: true,
-  }, 201);
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+async function sha256(value:string){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,"0")).join("")}
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return reply({error:"method_not_allowed"},405);
+ const url=Deno.env.get("SUPABASE_URL"),pub=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY"),secret=Deno.env.get("SUPABASE_SECRET_KEY")??Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!url||!pub||!secret)return reply({error:"server_configuration_error"},500);
+ const auth=req.headers.get("Authorization");if(!auth?.startsWith("Bearer "))return reply({error:"unauthorized"},401);
+ const uc=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:auth}}});
+ const {data:u,error:ue}=await uc.auth.getUser();if(ue||!u.user)return reply({error:"invalid_session"},401);
+ let body:{platform?:string;device_token?:string;app_version?:string};try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
+ if(!["android","ios","web"].includes(body.platform??""))return reply({error:"invalid_platform"},400);
+ const token=typeof body.device_token==="string"?body.device_token.trim():"";if(token.length<16||token.length>256)return reply({error:"valid_device_token_required"},400);
+ const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ const userId=u.user.id,deviceHash=await sha256("mamu-v1:"+body.platform+":"+token);
+ const {data:existing}=await db.from("device_profiles").select("user_id,trial_started_at,trial_ends_at,platform").eq("user_id",userId).maybeSingle();
+ if(existing?.trial_started_at){
+  await db.from("device_profiles").update({last_seen_at:new Date().toISOString()}).eq("user_id",userId);
+  const active=!!existing.trial_ends_at&&new Date(existing.trial_ends_at).getTime()>Date.now();
+  return reply({status:active?"trial_active":"trial_expired",trial_started_at:existing.trial_started_at,trial_ends_at:existing.trial_ends_at,trial_plan:"pro",new_trial:false});
+ }
+ const {data:used}=await db.from("device_profiles").select("user_id,trial_ends_at").eq("device_hash",deviceHash).maybeSingle();
+ if(used&&used.user_id!==userId)return reply({status:"trial_already_used_on_device",trial_ends_at:used.trial_ends_at,new_trial:false},409);
+ const {data:cfg}=await db.from("app_settings").select("value").eq("key","subscription_plans").maybeSingle();
+ const days=Number((cfg?.value as any)?.pro_trial_days??7),trialDays=Number.isFinite(days)&&days>=1&&days<=14?days:7;
+ const start=new Date(),end=new Date(start.getTime()+trialDays*86400000);
+ const row={user_id:userId,device_hash:deviceHash,platform:body.platform,app_version:(body.app_version??"").slice(0,32),trial_started_at:start.toISOString(),trial_ends_at:end.toISOString(),trial_plan:"pro",trial_consumed_at:start.toISOString(),last_seen_at:start.toISOString()};
+ const result=existing
+  ? await db.from("device_profiles").update(row).eq("user_id",userId)
+  : await db.from("device_profiles").insert(row);
+ if(result.error)return reply({error:"pro_trial_could_not_start",detail:result.error.message},409);
+ return reply({status:"trial_active",trial_started_at:start.toISOString(),trial_ends_at:end.toISOString(),trial_days:trialDays,trial_plan:"pro",new_trial:true},201);
 });
