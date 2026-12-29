@@ -1,12 +1,100 @@
-import {useEffect,useMemo,useState} from "react";
-import {ArrowRight,Crown,Heart,Leaf,Flame,Moon,Search,Sparkles,Star,ShieldCheck,Check,Clock3,Menu} from "lucide-react";
-import {supabase} from "./lib/supabase";
-type Cat={id:string;slug:string;name:string};type Wall={id:string;title:string;description:string;preview_url:string|null;category_id:string;is_premium:boolean};
-const defaults:Cat[]=[["female","Za kike"],["male","Za kiume"],["heroic","Kishujaa"],["gentle","Upole"],["romance","Mapenzi"],["sadness","Huzuni"],["motivation","Motisha"],["nature","Asili"],["abstract","Abstract"],["luxury","Luxury"]].map(([slug,name])=>({id:slug,slug,name}));
-const demos=[["Golden Hour","female","warm","Urembo na mwanga wa jioni"],["The Last Guardian","heroic","hero","Nguvu, ujasiri na ushindi"],["Silent Rain","sadness","rain","Mvua ya taratibu dirishani"],["Velvet Romance","romance","love","Hisia za mapenzi"],["Midnight Drive","male","night","Mji wa usiku na neon"],["Bloom in Peace","gentle","bloom","Maua yakifunguka taratibu"],["Rise Again","motivation","sun","Jua likichomoza"],["Blue Horizon","nature","ocean","Bahari tulivu"],["Neon Pulse","abstract","neon","Mawimbi ya mwanga"],["Royal Black","luxury","gold","Muonekano wa kifahari"]];
-const colors:Record<string,string>={warm:"linear-gradient(145deg,#4d2142,#e58b7a,#f7c98c)",hero:"linear-gradient(155deg,#101b35,#713d36,#d58b4d)",rain:"linear-gradient(150deg,#101b31,#40516c,#171c2c)",love:"linear-gradient(150deg,#451c3a,#bb5d79,#f2b6a1)",night:"linear-gradient(145deg,#111329,#343d72,#121528)",bloom:"linear-gradient(145deg,#244e4b,#6c9476,#d9b9b1)",sun:"linear-gradient(155deg,#283a62,#dc8b6c,#f6c88a)",ocean:"linear-gradient(155deg,#10364e,#287b8b,#a2d4ca)",neon:"linear-gradient(145deg,#17152f,#3d2e73,#12152d)",gold:"linear-gradient(145deg,#161514,#80603b,#171412)"};
-const icons:Record<string,any>={female:Heart,male:Flame,heroic:ShieldCheck,gentle:Leaf,romance:Heart,sadness:Moon,motivation:Star,nature:Leaf,abstract:Sparkles,luxury:Crown};
-export default function App(){const [cats,setCats]=useState(defaults),[walls,setWalls]=useState<Wall[]>([]),[cat,setCat]=useState("all"),[query,setQuery]=useState(""),[trial,setTrial]=useState(7),[session,setSession]=useState(false),[menu,setMenu]=useState(false),[plans,setPlans]=useState(false);
-useEffect(()=>{if(!supabase)return;let live=true;(async()=>{let {data:{session:s}}=await supabase.auth.getSession();if(!s)await supabase.auth.signInAnonymously();if(!live)return;setSession(true);const [c,w,t]=await Promise.all([supabase.from("wallpaper_categories").select("id,slug,name").eq("is_active",true).order("sort_order"),supabase.from("wallpapers").select("id,title,description,preview_url,category_id,is_premium").eq("is_published",true).order("sort_order"),supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle()]);if(!live)return;if(c.data?.length)setCats(c.data);if(w.data)setWalls(w.data);if(t.data?.value)setTrial(Number(t.data.value));})().catch(()=>{});return()=>{live=false}},[]);
-const items=useMemo(()=>{const data=walls.length?walls.map(w=>({title:w.title,description:w.description,cat:cats.find(c=>c.id===w.category_id)?.slug??"abstract",preview:w.preview_url,tone:"neon",premium:w.is_premium})):demos.map(([title,cat,tone,description])=>({title,description,cat,preview:null,tone,premium:true}));return data.filter(w=>(cat==="all"||w.cat===cat)&&(`${w.title} ${w.description}`).toLowerCase().includes(query.toLowerCase()))},[walls,cats,cat,query]);
-return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Collections</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header><main><section className="hero"><div><span className="eyebrow">✳ YOUR MOOD. YOUR SCREEN. YOUR STORY.</span><h1>Feel every<br/><em>moment.</em></h1><p>Mandhari zinazosimulia hisia zako. Gundua moving wallpapers na call themes zilizotengenezwa kuipa simu yako uhai.</p><a className="btn" href="#discover">Explore wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Sparkles/> Fresh moods</span><span><ShieldCheck/> Curated quality</span><span><Clock3/> {trial}-day free trial</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back">RISE ABOVE</div><div className="phone front">made of<br/>moments</div><label>♡ Made for your mood</label></div></section><div className="ticker">ROMANCE　 ✳　 COURAGE　 ✳　 CALM　 ✳　 HOPE　 ✳　 WONDER</div><section id="discover" className="section"><div className="heading"><div><span className="eyebrow">THE WALLPAPER UNIVERSE</span><h2>Choose your <em>feeling.</em></h2><p>Hisia tofauti, mandhari zisizoisha.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tafuta wallpaper..."/></label></div><div id="collections" className="categories"><button className={cat==="all"?"active":""} onClick={()=>setCat("all")}>All moods</button>{cats.map(c=>{const Icon=icons[c.slug]??Sparkles;return <button className={cat===c.slug?"active":""} key={c.id} onClick={()=>setCat(c.slug)}><Icon size={15}/>{c.name}</button>})}</div><div className="grid">{items.map((w,i)=><article className="wall" key={w.title}><div className="art" style={{background:w.preview?`url(${w.preview}) center/cover`:colors[w.tone]}}><small>{w.premium?"PREMIUM":"FREE"}</small><span>MAMU / {String(i+1).padStart(2,"0")}</span></div><h3>{w.title}</h3><p>{w.description}</p></article>)}</div>{!items.length&&<p className="empty">Hakuna wallpaper hapa kwa sasa. Tunatengeneza nyingine.</p>}</section><section className="trial"><div><span className="eyebrow">START YOUR JOURNEY</span><h2>Siku 7 za kwanza,<br/><em>ni zawadi yetu.</em></h2><p>Vinjari maktaba, jaribu moods mbalimbali, kisha chagua mpango unaokufaa.</p></div><button className="btn" onClick={()=>setPlans(true)}>See membership <ArrowRight/></button></section><section id="plans" className="section plans"><div className="heading center"><div><span className="eyebrow">SIMPLE MEMBERSHIP</span><h2>More moments. <em>More you.</em></h2><p>Bei rahisi, bila email wala password.</p></div></div><div className="plansGrid"><article><span className="eyebrow">MONTHLY</span><h3>TSh 5,000 <small>/ mwezi</small></h3><p>Uhuru wa kuchagua hisia zako kila siku.</p><ul><li><Check/> Maktaba ya wallpapers</li><li><Check/> Makundi yote ya moods</li><li><Check/> Wallpapers mpya</li></ul><button onClick={()=>setPlans(true)}>Chagua mwezi</button></article><article className="featured"><span className="eyebrow">YEARLY · BEST VALUE</span><h3>TSh 50,000 <small>/ mwaka</small></h3><p>Furahia mwaka mzima kwa thamani zaidi.</p><ul><li><Check/> Kila kitu cha monthly</li><li><Check/> Miezi 12 ya Premium</li><li><Check/> Okoa TSh 10,000</li></ul><button onClick={()=>setPlans(true)}>Chagua mwaka</button></article></div></section></main><footer><b>✦ MAMU</b><span>Android · iPhone · Web</span><span>{session?"Device session ready":"Preview mode"}</span></footer>{plans&&<div className="overlay" onClick={()=>setPlans(false)}><div className="dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setPlans(false)}>×</button><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua safari yako.</h2><p>Malipo yatawezeshwa baada ya njia za malipo na uthibitisho wa msimamizi kukamilishwa.</p><div className="prices"><div>Monthly<strong>TSh 5,000</strong><small>Siku 30</small></div><div>Yearly<strong>TSh 50,000</strong><small>Siku 365</small></div></div><p className="warning">🔒 Hakuna malipo yanayochukuliwa kwa sasa.</p><button className="btn" onClick={()=>setPlans(false)}>Nimeelewa</button></div></div>}</div>}
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, Wind } from "lucide-react";
+import { supabase } from "./lib/supabase";
+import MovingPreview from "./components/MovingPreview";
+import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
+
+type Category = { id: string; slug: string; name: string; group_key?: string };
+type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; mood_tags?: string[] };
+type Card = { id: string; title: string; description: string; cat: string; preview: string | null; motion: string | null; premium: boolean; dynamic: boolean; tone: string; tags: string[] };
+const defaultCats: Category[] = [
+  ["female","Za kike","mood"],["male","Za kiume","mood"],["heroic","Kishujaa","mood"],["gentle","Upole","mood"],["romance","Mapenzi","emotion"],["sadness","Huzuni","emotion"],["happiness","Furaha","emotion"],["motivation","Motisha","emotion"],["african-history","Historia ya Afrika","history"],["african-tourism","Utalii wa Afrika","tourism"],["african-values","Maadili ya Afrika","culture"],["tanzania-dynamic","Tanzania Inayobadilika","dynamic"],["africa-east","Afrika Mashariki","region"],["africa-west","Afrika Magharibi","region"],["africa-north","Afrika Kaskazini","region"],["africa-central","Afrika ya Kati","region"],["africa-south","Afrika Kusini","region"],["nature","Asili","nature"],["abstract","Abstract","art"],["luxury","Luxury","art"]
+].map(([slug,name,group_key])=>({id:slug,slug,name,group_key}));
+const demos: Card[] = [
+  {id:"dar-night",title:"Dar es Salaam — Usiku",description:"Taa za jiji, magari yanayotembea na mwanga unaoakisi baharini.",cat:"tanzania-dynamic",preview:null,motion:null,premium:true,dynamic:true,tone:"night",tags:["Tanzania","Usiku","Jiji"]},
+  {id:"zanzibar-blue",title:"Zanzibar — Mawimbi",description:"Mawimbi ya bahari, minazi na mawingu yanayosogea.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"ocean",tags:["Zanzibar","Bahari","Utalii"]},
+  {id:"kilimanjaro",title:"Kilimanjaro — Alfajiri",description:"Mawingu yanapita juu ya mlima na mwanga wa jua unabadilika.",cat:"tanzania-dynamic",preview:null,motion:null,premium:true,dynamic:true,tone:"mountain",tags:["Tanzania","Mlima","Asili"]},
+  {id:"love",title:"Upendo wa Dhati",description:"Hisia za mapenzi katika mandhari ya machweo.",cat:"romance",preview:null,motion:null,premium:true,dynamic:false,tone:"love",tags:["Mapenzi","Mahaba"]},
+  {id:"rain",title:"Mvua ya Tafakari",description:"Matone ya mvua na mwanga wa taa unaocheza kwenye kioo.",cat:"sadness",preview:null,motion:null,premium:true,dynamic:false,tone:"rain",tags:["Huzuni","Mvua"]},
+  {id:"joy",title:"Sikukuu ya Furaha",description:"Rangi, ngoma na shangwe za pamoja.",cat:"happiness",preview:null,motion:null,premium:false,dynamic:false,tone:"joy",tags:["Furaha","Utamaduni"]},
+  {id:"heritage",title:"Urithi wa Mashujaa",description:"Maktaba ya historia ya viongozi na makamanda wa Afrika.",cat:"african-history",preview:null,motion:null,premium:true,dynamic:false,tone:"hero",tags:["Historia","Afrika"]},
+  {id:"values",title:"Utu na Mshikamano",description:"Maadili ya heshima, ukarimu na kusaidiana katika jamii.",cat:"african-values",preview:null,motion:null,premium:false,dynamic:false,tone:"culture",tags:["Maadili","Utu"]},
+  {id:"serengeti",title:"Serengeti — Safari",description:"Wanyamapori wakitembea katika nyanda za savanna.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"savanna",tags:["Serengeti","Wanyamapori"]}
+];
+const toneMap: Record<string,string> = { romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
+function getRegionFromTimezone(): string | null {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  if (/Africa\/(Dar_es_Salaam|Nairobi|Kampala|Kigali|Bujumbura|Addis_Ababa|Mogadishu|Djibouti|Khartoum)/.test(zone)) return "east";
+  if (/Africa\/(Lagos|Accra|Abidjan|Dakar|Bamako|Lome|Niamey|Conakry)/.test(zone)) return "west";
+  if (/Africa\/(Cairo|Tunis|Tripoli|Algiers|Casablanca)/.test(zone)) return "north";
+  if (/Africa\/(Johannesburg|Windhoek|Gaborone|Maputo|Harare|Lusaka)/.test(zone)) return "south";
+  if (/Africa\//.test(zone)) return "central";
+  return null;
+}
+export default function App() {
+  const [categories,setCategories] = useState<Category[]>(defaultCats);
+  const [walls,setWalls] = useState<Card[]>(demos);
+  const [variants,setVariants] = useState<Record<string,MotionVariant[]>>({});
+  const [category,setCategory] = useState("all");
+  const [query,setQuery] = useState("");
+  const [mode,setMode] = useState<"smart_auto"|"manual">("smart_auto");
+  const [menu,setMenu] = useState(false);
+  const [plans,setPlans] = useState(false);
+  const [locationEnabled,setLocationEnabled] = useState(false);
+  const [weather,setWeather] = useState<WeatherKind>("unknown");
+  const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
+  const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
+  const [trial,setTrial] = useState(7);
+  const [sessionReady,setSessionReady] = useState(false);
+  useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
+  useEffect(()=>{
+    if(!supabase)return;
+    let active=true;
+    (async()=>{
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session) await supabase.auth.signInAnonymously();
+      if(!active)return;
+      setSessionReady(true);
+      const [c,w,t,v]=await Promise.all([
+        supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
+        supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,category_id,is_premium,is_dynamic,mood_tags").eq("is_published",true).order("sort_order"),
+        supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
+        supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true)
+      ]);
+      if(!active)return;
+      if(c.data?.length)setCategories(c.data);
+      if(w.data?.length)setWalls(w.data.map((item:Wallpaper)=>({id:item.id,title:item.title,description:item.description,cat:c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract",preview:item.poster_url??item.preview_url,motion:item.motion_url??null,premium:item.is_premium,dynamic:!!item.is_dynamic,tone:toneMap[c.data?.find((x:Category)=>x.id===item.category_id)?.slug??""]??"neon",tags:item.mood_tags??[]})));
+      if(t.data?.value)setTrial(Number(t.data.value));
+      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const row of v.data as (MotionVariant & {wallpaper_id:string})[]){(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
+    })().catch(()=>{});
+    return()=>{active=false};
+  },[]);
+  const enableLocation=()=>{
+    if(!navigator.geolocation)return;
+    navigator.geolocation.getCurrentPosition(async({coords})=>{
+      setLocationEnabled(true);
+      try{
+        const url=`https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&current=weather_code,temperature_2m&timezone=auto`;
+        const response=await fetch(url);if(!response.ok)throw new Error("Weather unavailable");
+        const data=await response.json();setWeather(weatherFromOpenMeteo(data.current?.weather_code));
+        const zone=String(data.timezone??"");if(zone.startsWith("Africa/"))setRegion(getRegionFromTimezone());
+      }catch{setWeather("unknown")}
+    },()=>setLocationEnabled(false),{enableHighAccuracy:false,timeout:10000,maximumAge:1800000});
+  };
+  const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query]);
+  const context={hour:new Date().getHours(),weather,regionCode:region};
+  const label=daypartLabel(daypart);
+  return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header>
+    <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trial}-day free trial</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
+      <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
+      <section className="section" id="discover"><div className="heading"><div><span className="eyebrow">THE MOVING WALLPAPER UNIVERSE</span><h2>Choose your <em>feeling.</em></h2><p>Mandhari zinazosogea, hisia zinazobadilika na hadithi za bara letu.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tafuta wallpaper..."/></label></div>
+        <div className="motion-controls"><div className="mode-switch"><button className={mode==="smart_auto"?"selected":""} onClick={()=>setMode("smart_auto")}><Sparkles size={14}/> Smart Auto</button><button className={mode==="manual"?"selected":""} onClick={()=>setMode("manual")}><Moon size={14}/> Manual / Lock</button></div><div className="context-status"><span><Sun size={14}/> {label}</span><span>{weather==="rain"||weather==="storm"?<CloudRain size={14}/>:<Wind size={14}/>} {weather==="unknown"?"Hali ya hewa haijaunganishwa":weather}</span><button onClick={enableLocation}><MapPin size={14}/> {locationEnabled?"Location enabled":"Enable local weather"}</button></div></div>
+        <div className="categories" id="collections"><button className={category==="all"?"active":""} onClick={()=>setCategory("all")}>All collections</button>{categories.map(c=><button key={c.id} className={category===c.slug?"active":""} onClick={()=>setCategory(c.slug)}>{c.name}</button>)}</div>
+        <div className="grid">{visible.map(w=>{const candidate=chooseMotionVariant(variants[w.id]??[],context);const variantUrl=candidate?.asset_path?.startsWith("https://")?candidate.asset_path:null;return <article className="wall" key={w.id}><MovingPreview title={w.title} tone={w.tone} motionUrl={w.motion??variantUrl} posterUrl={candidate?.poster_path??w.preview} daypart={mode==="smart_auto"?daypart:"noon"} weather={mode==="smart_auto"?weather:"unknown"} isDynamic={w.dynamic}/><h3>{w.title}</h3><p>{w.description}</p><div className="wall-tags">{w.tags.map(tag=><span key={tag}>{tag}</span>)}<b>{w.premium?"PREMIUM":"FREE"}</b></div></article>})}</div>{!visible.length&&<p className="empty">Hakuna moving wallpaper hapa kwa sasa.</p>}
+      </section>
+      <section className="trial"><div><span className="eyebrow">START YOUR JOURNEY</span><h2>Siku 7 za kwanza,<br/><em>ni zawadi yetu.</em></h2><p>Chunguza makundi yote ya moving wallpapers, chagua hisia zako na ufurahie mandhari hai.</p></div><button className="btn" onClick={()=>setPlans(true)}>See membership <ArrowRight/></button></section>
+      <section id="plans" className="section plans"><div className="heading center"><div><span className="eyebrow">SIMPLE MEMBERSHIP</span><h2>More moments. <em>More you.</em></h2><p>Bei rahisi, bila email wala password.</p></div></div><div className="plansGrid"><article><span className="eyebrow">MONTHLY</span><h3>TSh 5,000 <small>/ mwezi</small></h3><p>Uhuru wa kuchagua moving wallpapers kila siku.</p><ul><li>✓ Maktaba ya motion wallpapers</li><li>✓ Makundi yote ya hisia</li><li>✓ Mandhari za Afrika</li></ul><button onClick={()=>setPlans(true)}>Chagua mwezi</button></article><article className="featured"><span className="eyebrow">YEARLY · BEST VALUE</span><h3>TSh 50,000 <small>/ mwaka</small></h3><p>Furahia mwaka mzima kwa thamani zaidi.</p><ul><li>✓ Kila kitu cha monthly</li><li>✓ Miezi 12 ya Premium</li><li>✓ Okoa TSh 10,000</li></ul><button onClick={()=>setPlans(true)}>Chagua mwaka</button></article></div></section>
+    </main><footer><b>✦ MAMU</b><span>Android · iPhone · Web preview</span><span>{sessionReady?"Anonymous device session":"Preview mode"}</span></footer>
+    {plans&&<div className="overlay" onClick={()=>setPlans(false)}><div className="dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setPlans(false)}>×</button><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua safari yako.</h2><p>Malipo yatawezeshwa baada ya njia za malipo na uthibitisho wa msimamizi kukamilishwa.</p><div className="prices"><div>Monthly<strong>TSh 5,000</strong><small>Siku 30</small></div><div>Yearly<strong>TSh 50,000</strong><small>Siku 365</small></div></div><p className="warning">🔒 Hakuna malipo yanayochukuliwa kwa sasa.</p><button className="btn" onClick={()=>setPlans(false)}>Nimeelewa</button></div></div>}
+  </div>;
+}
