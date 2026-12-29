@@ -36,6 +36,7 @@ function getCountryFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().t
   return map[zone] ?? null;
 }
 type AfricaContextItem = { id:string; title:string; summary:string; body:string; content_kind:string; source_name:string; source_url:string; locality_label:string|null; region_slug:string|null; verified_at:string; };
+type AfricaLiveReference = { title:string; summary:string; source_name:string; source_url:string; source_updated_at:string|null; note:string; };
 export default function App() {
   const [categories,setCategories] = useState<Category[]>(defaultCats);
   const [walls,setWalls] = useState<Card[]>([]);
@@ -52,6 +53,7 @@ export default function App() {
   const [africaContext,setAfricaContext] = useState<AfricaContextItem[]>([]);
   const [africaContextLocation,setAfricaContextLocation] = useState<{country_code:string|null;region_slug:string|null;locality_label:string|null}|null>(null);
   const [africaContextUpdatedAt,setAfricaContextUpdatedAt] = useState<string|null>(null);
+  const [africaLiveReference,setAfricaLiveReference] = useState<AfricaLiveReference|null>(null);
   const africaCountryNames: Record<string,string> = { TZ:"Tanzania",KE:"Kenya",UG:"Uganda",RW:"Rwanda",BI:"Burundi",ET:"Ethiopia",SO:"Somalia",NG:"Nigeria",GH:"Ghana",SN:"Senegal",ZA:"Afrika Kusini",EG:"Misri",MA:"Morocco",CD:"DR Congo",ZM:"Zambia",ZW:"Zimbabwe",MZ:"Mozambique",NA:"Namibia",BW:"Botswana",CM:"Cameroon" };
   const [trial,setTrial] = useState(7);
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
@@ -91,6 +93,7 @@ export default function App() {
               setAfricaContext(contextResult.data.items ?? []);
               setAfricaContextLocation(contextResult.data.location ?? null);
               setAfricaContextUpdatedAt(contextResult.data.generated_at ?? new Date().toISOString());
+              setAfricaLiveReference(contextResult.data.live_reference ?? null);
             } else if (contextResult.error) console.warn("MAMU African context engine:", contextResult.error.message);
           };
           await syncAfricaContext();
@@ -153,6 +156,7 @@ export default function App() {
       <section className="section" id="africa-context" aria-label="Maarifa ya Afrika kulingana na eneo">
         <div className="heading"><div><span className="eyebrow">MAMU AFRICA CONTEXT ENGINE · FIRST PRIORITY</span><h2>Karibu <em>{africaCountryNames[africaContextLocation?.country_code ?? ""] ?? "Afrika"}.</em></h2><p>Maarifa ya asili, historia na maadili yanayohusishwa na eneo lako, yakitolewa kwa muktadha na vyanzo vinavyoweza kukaguliwa.</p></div><span className="meta"><span><ShieldCheck/> Eneo la jumla pekee</span></span></div>
         <div className="grid">{africaContext.slice(0,3).map(item=><article className="wall" key={item.id}><span className="eyebrow">{item.content_kind.toUpperCase()} · {item.locality_label ?? "AFRIKA"}</span><h3>{item.title}</h3><p>{item.summary}</p><a href={item.source_url} target="_blank" rel="noreferrer">Chanzo: {item.source_name} ↗</a></article>)}</div>
+        {africaLiveReference?<article className="wall"><span className="eyebrow">MAREJEO YA SASA · LIVE REFERENCE</span><h3>{africaLiveReference.title}</h3><p>{africaLiveReference.summary}</p><a href={africaLiveReference.source_url} target="_blank" rel="noreferrer">Chanzo: {africaLiveReference.source_name} ↗</a></article>:null}
         {!africaContext.length?<p className="empty">Maarifa ya eneo lako yataonekana hapa pindi muunganisho wa taarifa utakapopatikana.</p>:null}
         <small className="meta">Husasishwa kiotomatiki kila saa 24. Engine hii hutumia nchi/eneo linalokadiriwa kutoka timezone ya kifaa, si GPS sahihi. {africaContextUpdatedAt ? "Taarifa zimeletwa " + new Date(africaContextUpdatedAt).toLocaleString() + "." : ""}</small>
       </section>
