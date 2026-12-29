@@ -1,0 +1,16 @@
+project_id = "atxnwuwdvpkatewpgzft"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.start-trial]
+verify_jwt = true
+
+[functions.submit-payment]
+verify_jwt = true
+
+[functions.review-payment]
+verify_jwt = true
+
+[functions.manage-admin]
+verify_jwt = true
