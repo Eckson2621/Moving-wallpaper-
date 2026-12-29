@@ -36,7 +36,7 @@ class MamuWallpaperService : WallpaperService() {
         private val refreshTask = object : Runnable {
             override fun run() {
                 if (!visibleNow) return
-                val selectedId = getSharedPreferences("mamu_wallpaper", MODE_PRIVATE).getString("wallpaper_id", null)
+                val selectedId = this@MamuWallpaperService.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).getString("wallpaper_id", null)
                 if (!selectedId.isNullOrBlank()) {
                     refreshScope.launch {
                         try {
