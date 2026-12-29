@@ -57,14 +57,6 @@ const CURATED: CuratedItem[] = [
     category: "african-waterways", country: "NG", region: "west", location: "Owu Falls, Nigeria",
     tags: ["Nigeria", "Owu Falls", "Maporomoko", "Maji", "Asili"],
   },
-  {
-    fileTitle: "File:The Murchision Falls on River Nile.webm",
-    slug: "uganda-murchison-falls-nile-motion",
-    title: "Maporomoko ya Murchison na Mto Nile",
-    description: "Maji ya Murchison Falls yakitiririka kwenye Mto Nile nchini Uganda.",
-    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
-    tags: ["Uganda", "Murchison Falls", "Mto Nile", "Maporomoko", "Maji", "Asili"],
-  },
 
   {
     fileTitle: "File:Elephant at Mole National Park in Ghana.webm",
