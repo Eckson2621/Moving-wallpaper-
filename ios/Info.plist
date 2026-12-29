@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>MAMU inahitaji kuhifadhi Live Photo uliyochagua kwenye Photos ili uweze kuiweka kama wallpaper kupitia iOS.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>MAMU hutumia eneo lako kwa ruhusa yako ili kuchagua mandhari zinazolingana na hali ya hewa na eneo ulilopo.</string>
+</dict>
+</plist>
