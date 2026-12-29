@@ -1,9 +1,9 @@
 # MAMU — Moving Wallpapers & African Stories
 
-MAMU is an independent Android/iPhone moving-wallpaper product with a web discovery preview. It is not connected to AMWEMARI, MUHIBU, EAM PESA, MwampajaSports or other EAM applications.
+MAMU is an Android-first moving-wallpaper product with a web discovery preview. The initial release targets Android only; iPhone support is deferred. It is not connected to AMWEMARI, MUHIBU, EAM PESA, MwampajaSports or other EAM applications.
 
 ## Product rules
-- MAMU is a **moving wallpaper** product. A published wallpaper must have looping motion media (MP4/WebM, layered motion, or a valid iOS Live Photo). A still image is only a poster/thumbnail and must never be presented as the final wallpaper.
+- MAMU is a **moving wallpaper** product. A published Android wallpaper must have looping motion media (MP4/WebM or layered motion). A still image is only a poster/thumbnail and must never be presented as the final wallpaper.
 - Smart Auto is the default: scene variants are selected by local time, opted-in local weather and African region. Manual mode lets a user lock a selected scene. If location is declined, use time-only adaptation; if weather is unavailable, keep motion and use a neutral variant.
 - Collections include love, sadness, happiness, motivation, African commanders and historical figures, tourism, cultural values, Tanzania dynamic scenes, and regional collections across East, West, North, Central and Southern Africa.
 - Historical and cultural editorial content must be source-backed and accurately contextualized.
@@ -26,13 +26,13 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - All Pro plans provide unlimited wallpaper access, unlimited AI quota entitlement, no ads, 4K entitlement and weekly content drops. The 7-day Pro trial starts only when a user taps the Pro trial action and is recorded once per device profile.
 - Manual payment destination is configured privately by the MAMU Super Admin. Payment references must be verified against the actual provider transaction before activating a paid plan.
 - The /super-admin route is a separate Super Admin-only dashboard for registered app devices, subscriptions and payment history. Data is returned by an authenticated Edge Function that checks the super_admin role; RLS also prevents Finance Admins from reading other users' payment/subscription rows.
-- Device totals mean app/device activations that contact the MAMU backend, not exact Google Play / Apple App Store download counts.
+- Device totals mean app/device activations that contact the MAMU backend, not exact Google Play download counts.
 - The AI quota reservation endpoint enforces Free=3/day and Pro=unlimited. A production AI image-generation provider is not connected yet.
 - Free tier has an ad placement slot; an ad network/SDK and publisher account are not connected yet.
 
 ## Platform constraints and remaining work
 - **Android:** catalogue selection and private video playback are connected. Native Smart Auto selects time/weather/region variants using optional approximate location and Open-Meteo. Real Tanzania and pan-African scene videos, physical-device battery/performance testing and release signing remain.
-- **iPhone:** a SwiftUI app and XcodeGen project definition exist, with a Photos writer for a pre-paired Live Photo. The actual Live Photo pair encoder, native Supabase catalogue/session integration and physical-device testing remain. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
+- **iPhone/iOS:** deferred and excluded from the initial release and CI. Existing experimental iOS source files are retained but are not supported, built or advertised; Android is the only supported native mobile platform for this release.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
 - **Payments:** Payment destination details are managed privately in MAMU settings. Customers submit a payer phone and transaction reference; Super Admin manually verifies the real transaction before activation. No automated provider verification API is connected.
 - **Deployment:** GitHub branch/PR is still under validation. Do not merge or call production live until CI passes and the Cloudflare Pages deployment is verified.
