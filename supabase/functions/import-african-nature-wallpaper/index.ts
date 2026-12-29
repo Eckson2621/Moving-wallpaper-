@@ -138,6 +138,23 @@ const CURATED: CuratedItem[] = [
     description: "Mfululizo mfupi wa picha za satelaiti unaoonyesha mabadiliko ya uoto wa Afrika.",
     category: "african-landscapes", country: null, region: null, location: "Afrika",
     tags: ["Afrika", "Uoto", "Misitu", "Satelaiti", "Time-lapse"],
+  },,
+
+  {
+    fileTitle: "File:Morocco Chefchaouen.webm",
+    slug: "morocco-chefchaouen-blue-city-motion",
+    title: "Jiji la Bluu la Chefchaouen",
+    description: "Mandhari ya mji wa Chefchaouen nchini Morocco, unaojulikana kwa rangi zake za bluu.",
+    category: "african-tourism", country: "MA", region: "north", location: "Chefchaouen, Morocco",
+    tags: ["Morocco", "Chefchaouen", "Utalii", "Miji", "Afrika Kaskazini"], sceneType: "city",
+  },
+  {
+    fileTitle: "File:Coastline Road of Miller's Point, Western Cape, South Africa (02).webm",
+    slug: "south-africa-millers-point-coastline-motion",
+    title: "Pwani ya Miller's Point",
+    description: "Barabara ya pwani na mandhari ya bahari katika Miller's Point, Western Cape, Afrika Kusini.",
+    category: "african-oceans-coasts", country: "ZA", region: "south", location: "Miller's Point, Western Cape, South Africa",
+    tags: ["South Africa", "Western Cape", "Miller's Point", "Bahari", "Pwani", "Mandhari"],
   },
 ];
 
@@ -151,8 +168,9 @@ function licenseAllowed(name: string, url: string): boolean {
   const ccBy4 = n.includes("cc by 4.0") && u.includes("creativecommons.org/licenses/by/4.0");
   const ccBySa4 = n.includes("cc by-sa 4.0") && u.includes("creativecommons.org/licenses/by-sa/4.0");
   const ccBy2 = n.includes("cc by 2.0") && u.includes("creativecommons.org/licenses/by/2.0");
+  const ccBy3 = n.includes("cc by 3.0") && u.includes("creativecommons.org/licenses/by/3.0");
   const cc0 = n.includes("cc0 1.0") && u.includes("creativecommons.org/publicdomain/zero/1.0");
-  return ccBy4 || ccBySa4 || ccBy2 || cc0;
+  return ccBy4 || ccBySa4 || ccBy2 || ccBy3 || cc0;
 }
 async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem) {
   const { data: existing } = await db.from("wallpapers").select("id").eq("slug", item.slug).maybeSingle();
@@ -174,7 +192,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
 
   const license = clean(info.extmetadata?.LicenseShortName?.value);
   const licenseUrl = clean(info.extmetadata?.LicenseUrl?.value);
-  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0 or CC0 1.0 list (" + license + ")");
+  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0, CC BY 3.0 or CC0 1.0 list (" + license + ")");
   if (!/^video\/(webm|mp4)$/i.test(info.mime ?? "")) throw new Error(item.slug + ": unsupported video MIME " + info.mime);
   if ((info.width ?? 0) < 480 || (info.height ?? 0) < 480) throw new Error(item.slug + ": source resolution below 480px");
   if ((info.width ?? 0) < (info.height ?? 0) * 0.55) throw new Error(item.slug + ": invalid video aspect ratio");
