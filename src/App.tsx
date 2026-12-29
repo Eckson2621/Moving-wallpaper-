@@ -47,7 +47,8 @@ export default function App() {
   const [weather,setWeather] = useState<WeatherKind>("unknown");
   const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
   const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
-  const [trial,setTrial] = useState(7);\n  const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
+  const [trial,setTrial] = useState(7);
+  const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{
@@ -58,6 +59,13 @@ export default function App() {
       if(!session) await supabase.auth.signInAnonymously();
       if(!active)return;
       setSessionReady(true);
+      try {
+        const key = "mamu.device.token.v1";
+        let deviceToken = window.localStorage.getItem(key);
+        if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
+        const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.1.0" } });
+        if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
+      } catch { /* browsing remains available if trial service is temporarily offline */ }
       const [c,w,t,v]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
