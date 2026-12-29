@@ -36,12 +36,14 @@ class MamuWallpaperService : WallpaperService() {
         private val refreshTask = object : Runnable {
             override fun run() {
                 if (!visibleNow) return
-                val selectedId = this@MamuWallpaperService.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).getString("wallpaper_id", null)
+                val prefs = this@MamuWallpaperService.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE)
+                val selectedId = prefs.getString("wallpaper_id", null)
+                val weatherCondition = prefs.getString("weather_condition", "unknown") ?: "unknown"
                 if (!selectedId.isNullOrBlank()) {
                     refreshScope.launch {
                         try {
                             val item = MamuSupabase.fetchPublishedWallpapers().firstOrNull { it.id == selectedId }
-                            val refreshedUrl = item?.let { MamuSupabase.signedMotionUrl(it) }
+                            val refreshedUrl = item?.let { MamuSupabase.signedMotionUrl(it, weatherCondition) }
                             if (!refreshedUrl.isNullOrBlank()) {
                                 setMotionUrl(applicationContext, refreshedUrl, selectedId)
                                 handler.post { if (visibleNow) loadMotionOrAnimate() }
@@ -215,8 +217,8 @@ class MamuWallpaperService : WallpaperService() {
     }
 
     companion object {
-        fun setMotionUrl(context: Context, url: String, wallpaperId: String? = null) {
-            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).putString("wallpaper_id", wallpaperId).apply()
+        fun setMotionUrl(context: Context, url: String, wallpaperId: String? = null, weatherCondition: String = "unknown") {
+            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).putString("wallpaper_id", wallpaperId).putString("weather_condition", weatherCondition).apply()
         }
     }
 }
