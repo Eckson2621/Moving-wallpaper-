@@ -69,6 +69,8 @@ class MamuWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             visibleNow = visible
             if (visible) {
+                handler.removeCallbacks(refreshTask)
+                handler.postDelayed(refreshTask, 45L * 60L * 1000L)
                 val current = player
                 if (current != null && playerPrepared) {
                     try { if (!current.isPlaying) current.start() } catch (_: IllegalStateException) { loadMotionOrAnimate() }
@@ -76,6 +78,7 @@ class MamuWallpaperService : WallpaperService() {
                     loadMotionOrAnimate()
                 }
             } else {
+                handler.removeCallbacks(refreshTask)
                 handler.removeCallbacks(frameTask)
                 try { if (player?.isPlaying == true) player?.pause() } catch (_: IllegalStateException) { }
             }
@@ -196,21 +199,24 @@ class MamuWallpaperService : WallpaperService() {
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+            handler.removeCallbacks(refreshTask)
             handler.removeCallbacks(frameTask)
             releasePlayer()
             super.onSurfaceDestroyed(holder)
         }
 
         override fun onDestroy() {
+            handler.removeCallbacks(refreshTask)
             handler.removeCallbacks(frameTask)
+            refreshScope.cancel()
             releasePlayer()
             super.onDestroy()
         }
     }
 
     companion object {
-        fun setMotionUrl(context: Context, url: String) {
-            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).apply()
+        fun setMotionUrl(context: Context, url: String, wallpaperId: String? = null) {
+            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).putString("wallpaper_id", wallpaperId).apply()
         }
     }
 }
