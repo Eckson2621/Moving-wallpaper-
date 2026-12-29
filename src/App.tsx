@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, Wind } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
+import AdminConsole from "./components/AdminConsole";
 import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
@@ -86,6 +87,7 @@ export default function App() {
   const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query,mode,lockedId]);
   const context={hour:new Date().getHours(),weather,regionCode:region};
   const label=daypartLabel(daypart);
+  if (window.location.pathname === "/admin") return <AdminConsole/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header>
     <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trial}-day free trial</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
       <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
