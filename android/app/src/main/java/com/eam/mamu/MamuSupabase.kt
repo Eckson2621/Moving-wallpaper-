@@ -63,14 +63,14 @@ object MamuSupabase {
     }
 
     suspend fun fetchCategories(): Map<String, String> {
-        val session = client.auth.currentSessionOrNull() ?: return emptyMap()
+        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_categories?select=id,name,slug&is_active=eq.true&order=sort_order.asc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Authorization", "Bearer $token")
             setRequestProperty("Accept", "application/json")
         }
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
@@ -82,7 +82,7 @@ object MamuSupabase {
     }
 
     suspend fun fetchPublishedWallpapers(): List<WallpaperItem> {
-        val session = client.auth.currentSessionOrNull() ?: return emptyList()
+        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpapers?select=id,title,description,asset_path,motion_url,is_premium,category_id&is_published=eq.true&order=is_premium.asc,sort_order.asc&limit=60")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -117,7 +117,7 @@ object MamuSupabase {
     }
 
     private suspend fun bestVariantUrl(wallpaperId: String, weatherCondition: String): String? {
-        val session = client.auth.currentSessionOrNull() ?: return null
+        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_motion_variants?select=asset_path,time_windows,weather_conditions,region_codes,priority&wallpaper_id=eq.$wallpaperId&is_active=eq.true&order=priority.desc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -172,7 +172,7 @@ object MamuSupabase {
     }
 
     private suspend fun signMotionPath(path: String): String? {
-        val session = client.auth.currentSessionOrNull() ?: return null
+        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
         val encodedPath = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8") }
         val signingUrl = URL("$PROJECT_URL/storage/v1/object/sign/mamu-motion/$encodedPath")
         val signing = (signingUrl.openConnection() as HttpURLConnection).apply {
