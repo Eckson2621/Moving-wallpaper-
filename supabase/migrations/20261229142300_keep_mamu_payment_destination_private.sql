@@ -1,3 +1,5 @@
+UPDATE public.app_settings SET value = '{"monthly":3500,"yearly":25000,"lifetime":65000,"currency":"TZS"}'::jsonb, updated_at=now() WHERE key='subscription_prices';
+
 -- Keep payment destination private and require Super Admin access.
 UPDATE public.app_settings
 SET value = jsonb_build_object(
