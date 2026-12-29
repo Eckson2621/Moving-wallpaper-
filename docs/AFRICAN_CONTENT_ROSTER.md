@@ -19,7 +19,7 @@ These are editorial starting points for future moving-wallpaper productions. The
 | Concept | Region / community | Suggested theme | Source |
 |---|---|---|---|
 | Ubuntu / Botho | Southern and parts of Eastern Africa; meanings vary across Bantu-language communities | Compassion, shared humanity, generosity and mutual responsibility. Do not label it as a single universal African philosophy. | https://www.unesco.org/en/articles/i-am-because-you-are-0 |
-| Ujamaa | Tanzania; associated with Julius Nyerere's political philosophy | Familyhood, self-reliance, participation and collective responsibility. Include both its ideals and its contested policy history. | https://academic.oup.com/african-history/article/ujamaa/ |
+| Ujamaa | Tanzania; associated with Julius Nyerere's political philosophy | Familyhood, self-reliance, participation and collective responsibility. Include both its ideals and its contested policy history. | https://doi.org/10.1093/acrefore/9780190277734.013.172 |
 | Harambee | Kenya | “Pulling together”: community self-help, cooperation and shared development. Include its history and later debates. | https://www.presidentiallibrary.go.ke/sw/node/612 |
 | Teranga | Senegal / Wolof cultural context | Hospitality, welcoming guests, shared meals, respect and solidarity. | https://ambsenegal.qa/en/senegal/art-culture |
 | Ọmọlúàbí | Yorùbá communities / Nigeria | Good character, honesty, respect, diligence and responsibility. Keep the Yorùbá context explicit. | https://journal.ucc.edu.gh/index.php/asemka/article/view/1619 |
