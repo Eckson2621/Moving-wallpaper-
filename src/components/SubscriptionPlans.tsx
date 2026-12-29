@@ -20,7 +20,7 @@ export default function SubscriptionPlans(){
  useEffect(()=>{let active=true;(async()=>{if(!supabase)return;const {data}=await supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle();if(active&&data?.value)setPayment(data.value as PaymentInfo)})();return()=>{active=false}},[]);
  const submit=async()=>{
   if(!supabase)return;
-  if(!/^\\+?[0-9]{9,15}$/.test(phone.trim())){setMessage("Weka namba sahihi ya simu uliyotumia kulipia.");return}
+  if(!/^\+?[0-9]{9,15}$/.test(phone.trim())){setMessage("Weka namba sahihi ya simu uliyotumia kulipia.");return}
   if(reference.trim().length<4){setMessage("Weka transaction ID ya muamala.");return}
   setBusy(true);
   const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:plan,payer_phone:phone.trim(),provider_reference:reference.trim()}});
