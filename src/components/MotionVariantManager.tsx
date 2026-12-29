@@ -4,7 +4,7 @@ type Wall={id:string;title:string;slug:string};
 type Variant={id:string;wallpaper_id:string;variant_code:string;time_windows:string[];weather_conditions:string[];region_codes:string[];is_active:boolean};
 const times=["sunrise","morning","noon","sunset","night"];
 const weather=["clear","cloudy","rain","storm","fog"];
-const regions=["TZ","east","west","north","central","south"];
+const regions=["east","west","north","central","south"];
 function ToggleList({title,items,value,onChange}:{title:string;items:string[];value:string[];onChange:(v:string[])=>void}){
  return <fieldset className="variant-options"><legend>{title}</legend><div>{items.map(item=><label key={item}><input type="checkbox" checked={value.includes(item)} onChange={e=>onChange(e.target.checked?[...value.filter(x=>x!=="any"),item]:value.filter(x=>x!==item))}/>{item}</label>)}<label><input type="checkbox" checked={value.includes("any")} onChange={e=>onChange(e.target.checked?["any"]:[])} />any</label></div></fieldset>;
 }
