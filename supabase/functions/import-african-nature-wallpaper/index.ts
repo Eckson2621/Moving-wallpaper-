@@ -283,6 +283,24 @@ const CURATED: CuratedItem[] = [
     tags: ["Kenya", "Maasai Mara", "Nyati", "Kundi la wanyamapori", "Savanna", "Wildlife"],
   },
 
+
+  {
+    fileTitle: "File:African Wild Dogs (Lycaon pictus).webm",
+    slug: "south-africa-african-wild-dogs-kruger-motion",
+    title: "Mbwa Mwitu wa Afrika",
+    description: "Mbwa mwitu wa Afrika wakionekana karibu na N'watimhiri Causeway katika Hifadhi ya Kruger, Afrika Kusini.",
+    category: "african-wildlife", country: "ZA", region: "south", location: "Kruger National Park, Mpumalanga, South Africa",
+    tags: ["South Africa", "Kruger", "Mbwa mwitu", "African wild dogs", "Wanyamapori"],
+  },
+  {
+    fileTitle: "File:Birds living in their natural habitat.webm",
+    slug: "ghana-birds-natural-habitat-motion",
+    title: "Ndege wa Mazingira Asilia Ghana",
+    description: "Ndege wakiishi katika mazingira yao ya asili nchini Ghana, kutoka mkusanyiko wa Home + Habitat in Africa.",
+    category: "african-wildlife", country: "GH", region: "west", location: "Ghana",
+    tags: ["Ghana", "Ndege", "Mazingira asilia", "Wanyamapori", "Home and Habitat Africa"],
+  },
+
 ];
 
 function clean(value: unknown): string {
@@ -296,8 +314,9 @@ function licenseAllowed(name: string, url: string): boolean {
   const ccBySa4 = n.includes("cc by-sa 4.0") && u.includes("creativecommons.org/licenses/by-sa/4.0");
   const ccBy2 = n.includes("cc by 2.0") && u.includes("creativecommons.org/licenses/by/2.0");
   const ccBy3 = n.includes("cc by 3.0") && u.includes("creativecommons.org/licenses/by/3.0");
+  const ccBySa2 = n.includes("cc by-sa 2.0") && u.includes("creativecommons.org/licenses/by-sa/2.0");
   const cc0 = n.includes("cc0 1.0") && u.includes("creativecommons.org/publicdomain/zero/1.0");
-  return ccBy4 || ccBySa4 || ccBy2 || ccBy3 || cc0;
+  return ccBy4 || ccBySa4 || ccBy2 || ccBy3 || ccBySa2 || cc0;
 }
 async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem) {
   const { data: existing } = await db.from("wallpapers").select("id").eq("slug", item.slug).maybeSingle();
@@ -319,7 +338,7 @@ async function importOne(db: ReturnType<typeof createClient>, item: CuratedItem)
 
   const license = clean(info.extmetadata?.LicenseShortName?.value);
   const licenseUrl = clean(info.extmetadata?.LicenseUrl?.value);
-  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0, CC BY 3.0 or CC0 1.0 list (" + license + ")");
+  if (!licenseAllowed(license, licenseUrl)) throw new Error(item.slug + ": licence not in approved CC BY 4.0, CC BY-SA 4.0, CC BY 2.0, CC BY 3.0, CC BY-SA 2.0 or CC0 1.0 list (" + license + ")");
   if (!/^video\/(webm|mp4)$/i.test(info.mime ?? "")) throw new Error(item.slug + ": unsupported video MIME " + info.mime);
   if ((info.width ?? 0) < 480 || (info.height ?? 0) < 480) throw new Error(item.slug + ": source resolution below 480px");
   if ((info.width ?? 0) < (info.height ?? 0) * 0.55) throw new Error(item.slug + ": invalid video aspect ratio");
