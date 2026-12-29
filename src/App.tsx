@@ -75,7 +75,7 @@ export default function App() {
         const key = "mamu.device.token.v1";
         let deviceToken = window.localStorage.getItem(key);
         if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
-        const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+        const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
         if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
         const {data:deviceTrial}=await supabase.from("device_profiles").select("trial_started_at,trial_ends_at").eq("user_id",activeSession?.user?.id??"").maybeSingle();
         if(deviceTrial?.trial_ends_at){setTrialEndsAt(deviceTrial.trial_ends_at);setTrialStatus(new Date(deviceTrial.trial_ends_at).getTime()>Date.now()?"trial_active":"trial_expired")}
