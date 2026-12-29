@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
+type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
+type Payment = { id: string; user_id: string; email: string | null; subscription_id: string; amount_tzs: number; currency: string; provider: string; provider_reference: string | null; payer_phone: string | null; status: string; submitted_at: string; reviewed_at: string | null; review_note: string | null };
+type Dashboard = { summary: { registered_devices: number; active_subscriptions: number; pending_payments: number; confirmed_payments: number }; devices: Device[]; subscriptions: Subscription[]; payments: Payment[] };
+const money = (amount: number) => `TSh ${Number(amount || 0).toLocaleString("en-US")}`;
+const date = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
+
+export default function SuperAdminDashboard() {
+  const [session, setSession] = useState<any>(null);
+  const [email, setEmail] = useState("");
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments">("overview");
+
+  const loadDashboard = useCallback(async () => {
+    if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("super-admin-dashboard", { body: {} });
+    if (error || data?.error) {
+      setDashboard(null);
+      setMessage(data?.error === "super_admin_required" ? "Akaunti hii haina ruhusa ya Super Admin." : data?.error === "permanent_admin_identity_required" ? "Tumia akaunti ya kudumu ya msimamizi, si session ya mgeni." : `Imeshindikana kupakia dashboard: ${error?.message ?? data?.error ?? "hitilafu isiyojulikana"}`);
+    } else {
+      setDashboard(data as Dashboard);
+      setMessage("Uthibitisho wa Super Admin umekamilika. Takwimu zimepakiwa.");
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      setSession(data.session);
+      if (data.session?.user) void loadDashboard();
+      else setMessage("Ingia kwa akaunti yako ya Super Admin.");
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (next?.user) void loadDashboard();
+      else { setDashboard(null); setMessage("Ingia kwa akaunti yako ya Super Admin."); }
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, [loadDashboard]);
+
+  const sendLink = async () => {
+    if (!supabase || !email.trim()) return;
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: true } });
+    setMessage(error ? error.message : "Kiungo salama kimetumwa ikiwa email hii imesajiliwa. Fungua email kwenye kifaa hiki.");
+    setLoading(false);
+  };
+
+  const review = async (paymentId: string, decision: "confirm" | "reject") => {
+    if (!supabase) return;
+    const action = decision === "confirm" ? "thibitisha malipo haya" : "kataa malipo haya";
+    if (!window.confirm(`Una uhakika unataka ${action}?`)) return;
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("review-payment", { body: { payment_id: paymentId, decision } });
+    if (error || data?.error) setMessage(`Kitendo hakikukamilika: ${error?.message ?? data?.error ?? "hitilafu"}`);
+    else setMessage(decision === "confirm" ? "Malipo yamethibitishwa; subscription imeamilishwa." : "Malipo yamekataliwa.");
+    await loadDashboard();
+  };
+
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" /></label><button className="btn" disabled={loading || !email.trim()} onClick={sendLink}>{loading ? "Inatuma..." : "Tuma kiungo salama"}</button><p className="admin-message">{message}</p><a href="/">Rudi MAMU</a></section></main>;
+
+  const summary = dashboard?.summary;
+  return <main className="admin-shell super-admin-shell">
+    <header className="super-admin-top"><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><div className="super-admin-top-actions"><button onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Inapakia..." : "Refresh"}</button><button onClick={() => supabase?.auth.signOut()}>Toka</button></div></header>
+    <div className="super-admin-nav">{(["overview", "devices", "subscriptions", "payments"] as const).map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{({ overview: "Muhtasari", devices: "Vifaa / Watumiaji", subscriptions: "Subscriptions", payments: "Malipo" })[item]}</button>)}<a href="/admin">MAMU Studio & Admins ↗</a></div>
+    <p className="super-admin-message" role="status">{message}</p>
+    {summary ? <section className="admin-stats super-admin-stats">
+      <article><small>VIFAA VILIVYOSAJILIWA</small><strong>{summary.registered_devices.toLocaleString()}</strong></article>
+      <article><small>PRO ACTIVE</small><strong>{summary.active_subscriptions.toLocaleString()}</strong></article>
+      <article><small>MALIPO YANAYOSUBIRI</small><strong>{summary.pending_payments.toLocaleString()}</strong></article>
+      <article><small>MALIPO YALIYOTHIBITISHWA</small><strong>{summary.confirmed_payments.toLocaleString()}</strong></article>
+    </section> : null}
+    {tab === "overview" ? <><section className="admin-card"><h2>Hali ya mfumo</h2><div className="super-admin-overview-grid"><div><b>Usimamizi wa akaunti</b><span>Roles na wasimamizi wengine</span><a href="/admin">Fungua Admin Studio</a></div><div><b>Maktaba ya wallpapers</b><span>Video, posters, variants na editorial</span><a href="/admin">Simamia maudhui</a></div><div><b>Malipo na mipango</b><span>Uhakiki wa malipo na mipangilio ya mpokeaji</span><a href="/admin">Mipangilio ya malipo</a></div></div></section>
+    <section className="admin-card"><h2>Matukio ya hivi karibuni</h2><h3>Vifaa vilivyoonekana karibuni</h3>{dashboard?.devices.slice(0, 6).map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "platform haijulikani"} · {device.app_version ?? "version —"} · Mwisho: {date(device.last_seen_at)}</small></div></div>)}{!dashboard?.devices.length ? <p>Bado hakuna kifaa kilichosajiliwa.</p> : null}</section></> : null}
+    {tab === "devices" ? <section className="admin-card"><h2>Vifaa vilivyosajiliwa ({dashboard?.devices.length ?? 0})</h2><p>Orodha hii inategemea vifaa vilivyoripoti usajili kwa MAMU; si takwimu ya downloads za Play Store.</p>{dashboard?.devices.map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "—"} · {device.app_version ?? "—"} · Trial: {date(device.trial_ends_at)} · Last seen: {date(device.last_seen_at)}</small></div></div>)}</section> : null}
+    {tab === "subscriptions" ? <section className="admin-card"><h2>Subscriptions ({dashboard?.subscriptions.length ?? 0})</h2>{dashboard?.subscriptions.map(sub => <div className="admin-row" key={sub.id}><div><b>{sub.email ?? sub.user_id}</b><small>{sub.plan_code} · {money(sub.amount_tzs)} · {sub.status} · {date(sub.starts_at)} hadi {date(sub.ends_at)}</small></div></div>)}</section> : null}
+    {tab === "payments" ? <section className="admin-card"><h2>Historia ya malipo ({dashboard?.payments.length ?? 0})</h2>{dashboard?.payments.map(payment => <div className="admin-row super-admin-payment" key={payment.id}><div><b>{money(payment.amount_tzs)} · {payment.status}</b><small>{payment.email ?? payment.user_id} · {payment.payer_phone ?? "Simu —"} · Ref: {payment.provider_reference ?? "—"} · {date(payment.submitted_at)}</small>{payment.review_note ? <small>Maelezo: {payment.review_note}</small> : null}</div>{payment.status === "pending" ? <div className="admin-actions"><button disabled={loading} onClick={() => void review(payment.id, "confirm")}>Thibitisha</button><button disabled={loading} onClick={() => void review(payment.id, "reject")}>Kataa</button></div> : null}</div>)}</section> : null}
+    <footer className="super-admin-footer"><span>MAMU Control Center · Ulinzi wa server unathibitisha role ya Super Admin kwa kila ombi.</span><a href="/">Fungua MAMU</a></footer>
+  </main>;
+}
