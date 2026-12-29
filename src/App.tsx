@@ -13,18 +13,6 @@ type Card = { id: string; title: string; description: string; cat: string; previ
 const defaultCats: Category[] = [
   ["female","Za kike","mood"],["male","Za kiume","mood"],["heroic","Kishujaa","mood"],["gentle","Upole","mood"],["romance","Mapenzi","emotion"],["sadness","Huzuni","emotion"],["happiness","Furaha","emotion"],["motivation","Motisha","emotion"],["african-history","Historia ya Afrika","history"],["african-tourism","Utalii wa Afrika","tourism"],["african-values","Maadili ya Afrika","culture"],["tanzania-dynamic","Tanzania Inayobadilika","dynamic"],["africa-east","Afrika Mashariki","region"],["africa-west","Afrika Magharibi","region"],["africa-north","Afrika Kaskazini","region"],["africa-central","Afrika ya Kati","region"],["africa-south","Afrika Kusini","region"],["call-screen","Call Screen Themes","call_theme"],["nature","Asili","nature"],["abstract","Abstract","art"],["luxury","Luxury","art"]
 ].map(([slug,name,group_key])=>({id:slug,slug,name,group_key}));
-const demos: Card[] = [
-  {id:"dar-night",title:"Dar es Salaam — Usiku",description:"Taa za jiji, magari yanayotembea na mwanga unaoakisi baharini.",cat:"tanzania-dynamic",preview:null,motion:null,premium:true,dynamic:true,tone:"night",tags:["Tanzania","Usiku","Jiji"]},
-  {id:"zanzibar-blue",title:"Zanzibar — Mawimbi",description:"Mawimbi ya bahari, minazi na mawingu yanayosogea.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"ocean",tags:["Zanzibar","Bahari","Utalii"]},
-  {id:"kilimanjaro",title:"Kilimanjaro — Alfajiri",description:"Mawingu yanapita juu ya mlima na mwanga wa jua unabadilika.",cat:"tanzania-dynamic",preview:null,motion:null,premium:true,dynamic:true,tone:"mountain",tags:["Tanzania","Mlima","Asili"]},
-  {id:"love",title:"Upendo wa Dhati",description:"Hisia za mapenzi katika mandhari ya machweo.",cat:"romance",preview:null,motion:null,premium:true,dynamic:false,tone:"love",tags:["Mapenzi","Mahaba"]},
-  {id:"rain",title:"Mvua ya Tafakari",description:"Matone ya mvua na mwanga wa taa unaocheza kwenye kioo.",cat:"sadness",preview:null,motion:null,premium:true,dynamic:false,tone:"rain",tags:["Huzuni","Mvua"]},
-  {id:"joy",title:"Sikukuu ya Furaha",description:"Rangi, ngoma na shangwe za pamoja.",cat:"happiness",preview:null,motion:null,premium:false,dynamic:false,tone:"joy",tags:["Furaha","Utamaduni"]},
-  {id:"heritage",title:"Urithi wa Mashujaa",description:"Maktaba ya historia ya viongozi na makamanda wa Afrika.",cat:"african-history",preview:null,motion:null,premium:true,dynamic:false,tone:"hero",tags:["Historia","Afrika"]},
-  {id:"values",title:"Utu na Mshikamano",description:"Maadili ya heshima, ukarimu na kusaidiana katika jamii.",cat:"african-values",preview:null,motion:null,premium:false,dynamic:false,tone:"culture",tags:["Maadili","Utu"]},
-  {id:"serengeti",title:"Serengeti — Safari",description:"Wanyamapori wakitembea katika nyanda za savanna.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"savanna",tags:["Serengeti","Wanyamapori"]},
-  {id:"call-theme-demo",title:"Call Screen — Mwangaza",description:"Muonekano wa mandhari hai kwa skrini ya simu; upatikanaji hutegemea mfumo wa simu.",cat:"call-screen",preview:null,motion:null,premium:true,dynamic:false,tone:"neon",tags:["Call Screen","Theme"],callTheme:true}
-];
 const toneMap: Record<string,string> = { love:"love", romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
 function getRegionFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""): string | null {
   if (/Africa\/(Dar_es_Salaam|Nairobi|Kampala|Kigali|Bujumbura|Addis_Ababa|Mogadishu|Djibouti|Khartoum)/.test(zone)) return "east";
@@ -36,7 +24,7 @@ function getRegionFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().ti
 }
 export default function App() {
   const [categories,setCategories] = useState<Category[]>(defaultCats);
-  const [walls,setWalls] = useState<Card[]>(demos);
+  const [walls,setWalls] = useState<Card[]>([]);
   const [variants,setVariants] = useState<Record<string,MotionVariant[]>>({});
   const [category,setCategory] = useState("all");
   const [query,setQuery] = useState("");
@@ -60,6 +48,7 @@ export default function App() {
     const client=supabase;
     if(!client)return;
     let active=true;
+    let hasTrialAccess=false;
     (async()=>{
       const {data:{session:currentSession}}=await client.auth.getSession();
       let activeSession=currentSession;
@@ -79,6 +68,7 @@ export default function App() {
           const trialResult = await client.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
           if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
           if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
+          hasTrialAccess=trialResult.data?.status==="trial_active" && !!trialResult.data?.trial_ends_at && new Date(trialResult.data.trial_ends_at).getTime()>Date.now();
           setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
         } catch { setTrialStatus("unavailable"); }
       } else {
@@ -93,10 +83,11 @@ export default function App() {
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
-      if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
       const activeSubscription=s.data?.find((x:any)=>(["monthly","yearly","pro_monthly","pro_yearly","pro_lifetime"].includes(x.plan_code))&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now()));
+      const hasProAccess=hasTrialAccess||!!activeSubscription;
       if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
+      if(w.data){const freeIds=new Set(w.data.filter((item:Wallpaper)=>!item.is_premium).slice(0,30).map((item:Wallpaper)=>item.id));const allowed=hasProAccess?w.data:w.data.filter((item:Wallpaper)=>item.is_premium||freeIds.has(item.id));const cards=await Promise.all(allowed.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await client.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=client.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
