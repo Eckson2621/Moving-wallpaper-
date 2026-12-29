@@ -55,13 +55,15 @@ export default function App() {
   useEffect(()=>{try{window.localStorage.setItem("mamu.mode",mode);if(lockedId)window.localStorage.setItem("mamu.locked-wallpaper",lockedId);else window.localStorage.removeItem("mamu.locked-wallpaper")}catch{}},[mode,lockedId]);
   useEffect(()=>{
     // The private admin route must not be silently converted into an anonymous customer session.
-    if(window.location.pathname === "/admin" || window.location.pathname === "/super-admin" || !supabase)return;
+    if(window.location.pathname === "/admin" || window.location.pathname === "/super-admin")return;
+    const client=supabase;
+    if(!client)return;
     let active=true;
     (async()=>{
-      const {data:{session:currentSession}}=await supabase.auth.getSession();
+      const {data:{session:currentSession}}=await client.auth.getSession();
       let activeSession=currentSession;
       if(!activeSession){
-        const {data:anonymous,error:anonymousError}=await supabase.auth.signInAnonymously();
+        const {data:anonymous,error:anonymousError}=await client.auth.signInAnonymously();
         activeSession=anonymous.session;
         if(anonymousError)setTrialStatus("unavailable");
       }
@@ -71,9 +73,9 @@ export default function App() {
           const key = "mamu.device.token.v1";
           let deviceToken = window.localStorage.getItem(key);
           if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
-          const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+          const tracked = await client.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
           if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
-          const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+          const trialResult = await client.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
           if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
           if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
           setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
@@ -82,19 +84,19 @@ export default function App() {
         setTrialStatus("unavailable");
       }
       const [c,w,t,v,s]=await Promise.all([
-        supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
-        supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
-        supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
-        supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
-        supabase.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
+        client.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
+        client.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
+        client.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
+        client.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
+        client.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
-      if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
+      if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
-      const activeSubscription=s.data?.find((x:any)=>(x.plan_code==="monthly"||x.plan_code==="yearly")&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now()));
+      const activeSubscription=s.data?.find((x:any)=>(["monthly","yearly","pro_monthly","pro_yearly","pro_lifetime"].includes(x.plan_code))&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now()));
       if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
-      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
+      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await client.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=client.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
   },[]);
@@ -116,7 +118,7 @@ export default function App() {
     const timer=window.setInterval(refreshLocalWeather,30*60*1000);
     return()=>window.clearInterval(timer);
   },[locationEnabled,refreshLocalWeather]);
-  const hasPremiumAccess=((currentPlan==="monthly"||currentPlan==="yearly")&&(!subscriptionEndsAt||new Date(subscriptionEndsAt).getTime()>Date.now()))||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const hasPremiumAccess=((["monthly","yearly","pro_monthly","pro_yearly","pro_lifetime"].includes(currentPlan))&&(!subscriptionEndsAt||new Date(subscriptionEndsAt).getTime()>Date.now()))||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
   const availableWalls=walls;
   const visible=useMemo(()=>availableWalls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[availableWalls,category,query,mode,lockedId]);
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
