@@ -25,7 +25,7 @@ export default function SubscriptionPlans(){
  };
  const pay=async()=>{
   if(!supabase||!selected)return;
-  if(!/^\\+?[0-9]{9,15}$/.test(phone.trim())){setMessage("Weka namba ya simu uliyotumia Airtel Money.");return}
+  if(!/^\+?[0-9]{9,15}$/.test(phone.trim())){setMessage("Weka namba ya simu uliyotumia Airtel Money.");return}
   if(reference.trim().length<4){setMessage("Weka Airtel transaction ID / kumbukumbu ya muamala.");return}
   setBusy(true);
   const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:selected,payer_phone:phone.trim(),provider_reference:reference.trim()}});
