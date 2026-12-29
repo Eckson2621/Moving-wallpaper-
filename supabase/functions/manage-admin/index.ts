@@ -16,6 +16,15 @@ Deno.serve(async(req)=>{
  if(callerRole?.role!=="super_admin")return reply({error:"forbidden"},403);
  let body:{action?:string;email?:string;role?:string};
  try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
+ if(body.action==="list"){
+  const [roles,users]=await Promise.all([
+   admin.from("admin_roles").select("user_id,role,created_at").order("created_at",{ascending:true}),
+   admin.auth.admin.listUsers({page:1,perPage:1000})
+  ]);
+  if(roles.error||users.error)return reply({error:"admin_list_failed"},500);
+  const mapped=(roles.data??[]).map(r=>({user_id:r.user_id,role:r.role,created_at:r.created_at,email:users.data.users.find(u=>u.id===r.user_id)?.email??null}));
+  return reply({admins:mapped});
+ }
  const email=String(body.email??"").trim().toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"invalid_email"},400);
  if(!["grant","revoke"].includes(body.action??""))return reply({error:"invalid_action"},400);
