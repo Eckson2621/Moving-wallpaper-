@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 struct MamuWallpaper: Decodable, Identifiable {
     let id: String
