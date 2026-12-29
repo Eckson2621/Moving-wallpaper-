@@ -59,20 +59,28 @@ export default function App() {
     let active=true;
     (async()=>{
       const {data:{session:currentSession}}=await supabase.auth.getSession();
-      if(!currentSession) await supabase.auth.signInAnonymously();
-      const {data:{session:activeSession}}=await supabase.auth.getSession();
+      let activeSession=currentSession;
+      if(!activeSession){
+        const {data:anonymous,error:anonymousError}=await supabase.auth.signInAnonymously();
+        activeSession=anonymous.session;
+        if(anonymousError)setTrialStatus("unavailable");
+      }
       if(!active)return;
-      try {
-        const key = "mamu.device.token.v1";
-        let deviceToken = window.localStorage.getItem(key);
-        if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
-        const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
-        if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
-        const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
-        if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
-        if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
-        setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
-      } catch { setTrialStatus("unavailable"); /* browsing remains available if trial service is temporarily offline */ }
+      if(activeSession){
+        try {
+          const key = "mamu.device.token.v1";
+          let deviceToken = window.localStorage.getItem(key);
+          if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
+          const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+          if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
+          const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+          if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
+          if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
+          setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
+        } catch { setTrialStatus("unavailable"); }
+      } else {
+        setTrialStatus("unavailable");
+      }
       const [c,w,t,v,s]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
