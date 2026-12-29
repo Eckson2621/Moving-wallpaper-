@@ -89,6 +89,7 @@ export default function App() {
           const syncAfricaContext = async () => {
             const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
             const contextResult = await client.functions.invoke("africa-context-engine", { body: { timezone_name: timezone, country_code: getCountryFromTimezone(timezone), region_slug: getRegionFromTimezone(timezone), location_source: "timezone" } });
+            if (!active) return;
             if (!contextResult.error && contextResult.data?.status === "ok") {
               setAfricaContext(contextResult.data.items ?? []);
               setAfricaContextLocation(contextResult.data.location ?? null);
