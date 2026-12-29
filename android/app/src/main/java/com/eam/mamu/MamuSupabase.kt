@@ -53,6 +53,17 @@ object MamuSupabase {
         val token = preferences.getString("device_token", null) ?: UUID.randomUUID().toString().also {
             preferences.edit().putString("device_token", it).apply()
         }
+        try {
+            client.functions.invoke(
+                function = "track-device",
+                body = buildJsonObject {
+                    put("platform", "android")
+                    put("device_token", token)
+                    put("app_version", "0.1.0")
+                    put("timezone_name", java.util.TimeZone.getDefault().id)
+                }
+            )
+        } catch (_: Exception) { }
         client.functions.invoke(
             function = "start-trial",
             body = buildJsonObject {
