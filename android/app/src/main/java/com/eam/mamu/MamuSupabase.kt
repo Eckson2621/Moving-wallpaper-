@@ -89,7 +89,7 @@ object MamuSupabase {
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Authorization", "Bearer ${token}")
             setRequestProperty("Accept", "application/json")
         }
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
@@ -124,7 +124,7 @@ object MamuSupabase {
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Authorization", "Bearer ${token}")
             setRequestProperty("Accept", "application/json")
         }
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
@@ -181,7 +181,7 @@ object MamuSupabase {
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Authorization", "Bearer ${token}")
             setRequestProperty("Content-Type", "application/json")
         }
         signing.outputStream.use { it.write(JSONObject().put("expiresIn", 3600).toString().toByteArray()) }
