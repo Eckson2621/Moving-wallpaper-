@@ -23,7 +23,7 @@ declare v_prices jsonb;v_instructions jsonb;v_amount integer;v_subscription_id u
 begin
  if p_user_id is null then raise exception 'user_required'; end if;
  if p_plan_code not in ('monthly','yearly') then raise exception 'invalid_plan'; end if;
- if coalesce(p_payer_phone,'') !~ '^\\+?[0-9]{9,15}$' then raise exception 'invalid_phone'; end if;
+ if coalesce(p_payer_phone,'') !~ '^[+]?[0-9]{9,15}$' then raise exception 'invalid_phone'; end if;
  if length(trim(coalesce(p_provider_reference,'')))<5 or length(trim(p_provider_reference))>100 then raise exception 'invalid_payment_reference'; end if;
  select value into v_prices from public.app_settings where key='subscription_prices';
  select value into v_instructions from public.app_settings where key='payment_instructions';
