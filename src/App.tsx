@@ -82,7 +82,8 @@ export default function App() {
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
-        supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle()
+        supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle(),
+        supabase.from("subscriptions").select("ends_at").eq("status","active").gt("ends_at",new Date().toISOString()).order("ends_at",{ascending:false}).limit(1).maybeSingle()
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
