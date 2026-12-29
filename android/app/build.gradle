@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace 'com.eam.mamu'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.eam.mamu'
