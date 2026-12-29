@@ -32,7 +32,7 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - Free tier has an ad placement slot; an ad network/SDK and publisher account are not connected yet.
 
 ## Platform constraints and remaining work
-- **Android:** catalogue selection and private video playback are connected. Native Smart Auto selection by time/weather/region is not yet connected to the Android engine. Real Tanzania and pan-African scene videos, location/weather permissions, battery/performance testing and release signing remain.
+- **Android:** catalogue selection and private video playback are connected. Native Smart Auto selects time/weather/region variants using optional approximate location and Open-Meteo. Real Tanzania and pan-African scene videos, physical-device battery/performance testing and release signing remain.
 - **iPhone:** a SwiftUI app and XcodeGen project definition exist, with a Photos writer for a pre-paired Live Photo. The actual Live Photo pair encoder, native Supabase catalogue/session integration and physical-device testing remain. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
 - **Payments:** Airtel Money Lipa Namba 653740570 is configured for ECKSON AMULIKE MWAMPAJA. Customers submit a payer phone and transaction reference; Super Admin manually checks the real Airtel transaction before activation. No automated Airtel verification API is connected.
