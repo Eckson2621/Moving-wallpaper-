@@ -114,6 +114,15 @@ class MamuWallpaperService : WallpaperService() {
                     paint.color = if (night) Color.rgb(180, 198, 255) else Color.rgb(255, 220, 154)
                     paint.alpha = 225
                     canvas.drawCircle(sunX, sunY, width * 0.075f, paint)
+                    if (night) {
+                        paint.color = Color.WHITE
+                        for (i in 0..34) {
+                            paint.alpha = (125 + 100 * sin(elapsed * 1.4f + i * 0.73f)).toInt().coerceIn(25, 225)
+                            val starX = width * ((i * 37 % 100) / 100f)
+                            val starY = height * ((i * 19 % 56) / 100f)
+                            canvas.drawCircle(starX, starY, if (i % 5 == 0) 2.2f else 1.2f, paint)
+                        }
+                    }
 
                     paint.color = Color.argb(65, 255, 255, 255)
                     val cloudOffset = (elapsed * 12f) % (width + width * 0.5f)
