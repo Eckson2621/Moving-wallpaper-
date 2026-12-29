@@ -13,7 +13,7 @@ export default function AdminConsole(){
   if(motionFile&&(!["video/mp4","video/webm"].includes(motionFile.type)||motionFile.size>50*1024*1024)){setMessage("Video lazima iwe MP4/WebM na isiwe zaidi ya 50 MB.");return}
   if(posterFile&&(!["image/jpeg","image/png","image/webp"].includes(posterFile.type)||posterFile.size>5*1024*1024)){setMessage("Poster iwe JPG/PNG/WebP na isiwe zaidi ya 5 MB.");return}
   setSaving(true);
-  const safeSlug=slug.trim().toLowerCase().replace(/\\s+/g,"-").replace(/[^a-z0-9-]/g,"");
+  const safeSlug=slug.trim().toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"");
   let assetPath:string|null=null;let finalPoster=posterUrl.trim()||null;
   if(motionFile){const ext=motionFile.type==="video/webm"?"webm":"mp4";assetPath=`${safeSlug}/${crypto.randomUUID()}.${ext}`;const uploaded=await supabase.storage.from("mamu-motion").upload(assetPath,motionFile,{upsert:false,contentType:motionFile.type});if(uploaded.error){setMessage(uploaded.error.message);setSaving(false);return}}
   if(posterFile){const ext=posterFile.type==="image/webp"?"webp":posterFile.type==="image/png"?"png":"jpg";const path=`${safeSlug}/${crypto.randomUUID()}.${ext}`;const uploaded=await supabase.storage.from("mamu-posters").upload(path,posterFile,{upsert:false,contentType:posterFile.type});if(uploaded.error){if(assetPath)await supabase.storage.from("mamu-motion").remove([assetPath]);setMessage(uploaded.error.message);setSaving(false);return}finalPoster=supabase.storage.from("mamu-posters").getPublicUrl(path).data.publicUrl}
