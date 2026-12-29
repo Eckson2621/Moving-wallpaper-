@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, Wind } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
@@ -23,7 +23,7 @@ const demos: Card[] = [
   {id:"serengeti",title:"Serengeti — Safari",description:"Wanyamapori wakitembea katika nyanda za savanna.",cat:"african-tourism",preview:null,motion:null,premium:true,dynamic:true,tone:"savanna",tags:["Serengeti","Wanyamapori"]},
   {id:"call-theme-demo",title:"Call Screen — Mwangaza",description:"Muonekano wa mandhari hai kwa skrini ya simu; upatikanaji hutegemea mfumo wa simu.",cat:"call-screen",preview:null,motion:null,premium:true,dynamic:false,tone:"neon",tags:["Call Screen","Theme"],callTheme:true}
 ];
-const toneMap: Record<string,string> = { romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
+const toneMap: Record<string,string> = { love:"love", romance:"love", sadness:"rain", happiness:"joy", heroic:"hero", "african-history":"hero", "african-values":"culture", "tanzania-dynamic":"night", "african-tourism":"savanna", nature:"ocean", luxury:"gold", abstract:"neon" };
 function getRegionFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""): string | null {
   if (/Africa\/(Dar_es_Salaam|Nairobi|Kampala|Kigali|Bujumbura|Addis_Ababa|Mogadishu|Djibouti|Khartoum)/.test(zone)) return "east";
   if (/Africa\/(Lagos|Accra|Abidjan|Dakar|Bamako|Lome|Niamey|Conakry)/.test(zone)) return "west";
@@ -76,11 +76,11 @@ export default function App() {
       if(c.data?.length)setCategories(c.data);
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
-      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
+      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
   },[]);
-  const enableLocation=()=>{
+  const refreshLocalWeather=useCallback(()=>{
     if(!navigator.geolocation)return;
     navigator.geolocation.getCurrentPosition(async({coords})=>{
       setLocationEnabled(true);
@@ -91,7 +91,13 @@ export default function App() {
         const zone=String(data.timezone??"");if(zone.startsWith("Africa/"))setRegion(getRegionFromTimezone(zone));
       }catch{setWeather("unknown")}
     },()=>setLocationEnabled(false),{enableHighAccuracy:false,timeout:10000,maximumAge:1800000});
-  };
+  },[]);
+  const enableLocation=()=>refreshLocalWeather();
+  useEffect(()=>{
+    if(!locationEnabled)return;
+    const timer=window.setInterval(refreshLocalWeather,30*60*1000);
+    return()=>window.clearInterval(timer);
+  },[locationEnabled,refreshLocalWeather]);
   const visible=useMemo(()=>walls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[walls,category,query,mode,lockedId]);
   const context={hour:new Date().getHours(),weather,regionCode:region};
   const label=daypartLabel(daypart);
