@@ -1,9 +1,19 @@
 # MAMU iOS foundation
 
-This folder contains the SwiftUI preview shell and a Photos-library writer for an already-prepared Apple Live Photo pair.
+Generate the Xcode project from this directory:
 
-Important iOS constraints:
-- iOS does not allow a third-party app to silently replace the system wallpaper. MAMU must save a valid Live Photo and guide the user to set it through the iOS wallpaper flow.
-- The Live Photo writer expects a paired still/video asset with matching Apple content identifiers and still-image-time metadata. That media-pair encoder and catalogue/signed-media sync are not yet implemented.
-- A third-party app cannot replace the native cellular incoming-call screen. CallKit is for VoIP call experiences, not overriding normal carrier calls.
-- A full Xcode project, signing, App Store privacy declarations, native Supabase session integration, and real bundled/downloaded motion assets remain to be completed.
+```bash
+brew install xcodegen
+xcodegen generate
+open MAMU.xcodeproj
+```
+
+The SwiftUI app provides a motion-preview shell. `LivePhotoLibraryWriter.swift` can save a pre-paired Apple Live Photo into Photos.
+
+Remaining iOS work:
+- Create the Live Photo still/video pair with matching Apple content identifiers and still-image-time metadata.
+- Connect the native catalogue and trial/subscription session to Supabase.
+- Add a proper catalogue picker and weather/time/region variant selection.
+- Test on physical iPhones and complete signing/App Store privacy details.
+
+iOS does not let third-party apps silently set a system wallpaper. The user must apply the saved Live Photo through Apple's own wallpaper settings. A third-party app cannot replace the normal cellular incoming-call screen; CallKit supports VoIP call experiences.
