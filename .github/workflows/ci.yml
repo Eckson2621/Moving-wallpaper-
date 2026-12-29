@@ -2,10 +2,14 @@ name: MAMU CI
 run-name: MAMU validation / ${{ github.ref_name }}
 on:
   push:
-    branches: [main, feat/mamu-platform-foundation]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: mamu-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
