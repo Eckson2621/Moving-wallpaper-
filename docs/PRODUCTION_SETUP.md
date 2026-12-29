@@ -23,7 +23,7 @@ Keep the GitHub connection active. Deploy the production branch only after the d
 
 - Build uses Android Gradle Plugin 8.13, Kotlin 2.2 and JDK 17.
 - Verify the native app on physical Android devices from at least two manufacturers.
-- Verify live-wallpaper picker permission, video looping, signed URL refresh, battery usage, offline fallback and screen-lock behaviour.
+- Verify live-wallpaper picker permission, video looping, signed URL refresh, approximate-location permission, Open-Meteo weather variants, battery usage, offline fallback and screen-lock behaviour.
 
 ## iOS
 
