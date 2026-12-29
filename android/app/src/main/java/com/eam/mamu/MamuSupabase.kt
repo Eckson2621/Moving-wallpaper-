@@ -63,14 +63,14 @@ object MamuSupabase {
     }
 
     suspend fun fetchCategories(): Map<String, String> {
-        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_categories?select=id,name,slug&is_active=eq.true&order=sort_order.asc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer $token")
+            accessToken?.let { setRequestProperty("Authorization", "Bearer $it") }
             setRequestProperty("Accept", "application/json")
         }
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
