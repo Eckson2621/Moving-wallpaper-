@@ -81,6 +81,7 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(picker)
         setContentView(root)
+        weatherCondition = getSharedPreferences("mamu_wallpaper", MODE_PRIVATE).getString("weather_condition", "unknown") ?: "unknown"
         loadCatalog()
     }
 
