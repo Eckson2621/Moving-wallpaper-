@@ -19,6 +19,18 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
 - Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and 45-minute signed-URL refresh. It also has a continuously animated fallback with moving clouds, light, stars and water.
 
+## Membership and payment rules
+- Free: TSh 0 monthly / TSh 0 yearly; up to 30 standard wallpapers, 3 AI-generation quota reservations per UTC day, and ad placements.
+- Pro Monthly: TSh 3,500 / $2.99 for 30 days.
+- Pro Yearly: TSh 25,000 / $19.99 for 365 days.
+- Pro Lifetime: one-time TSh 65,000 / $39.99; no expiry.
+- All Pro plans provide unlimited wallpaper access, unlimited AI quota entitlement, no ads, 4K entitlement and weekly content drops. The 7-day Pro trial starts only when a user taps the Pro trial action and is recorded once per device profile.
+- Airtel Money Lipa Namba: 653740570; recipient ECKSON AMULIKE MWAMPAJA. Customers submit payer phone and Airtel transaction reference. Super Admin must verify the actual Airtel transaction before activating a paid plan; submitting a reference alone never activates access.
+- The /super-admin route is a separate Super Admin-only dashboard for registered app devices, subscriptions and payment history. Data is returned by an authenticated Edge Function that checks the super_admin role; RLS also prevents Finance Admins from reading other users' payment/subscription rows.
+- Device totals mean app/device activations that contact the MAMU backend, not exact Google Play / Apple App Store download counts.
+- The AI quota reservation endpoint enforces Free=3/day and Pro=unlimited. A production AI image-generation provider is not connected yet.
+- Free tier has an ad placement slot; an ad network/SDK and publisher account are not connected yet.
+
 ## Platform constraints and remaining work
 - **Android:** catalogue selection and private video playback are connected. Native Smart Auto selection by time/weather/region is not yet connected to the Android engine. Real Tanzania and pan-African scene videos, location/weather permissions, battery/performance testing and release signing remain.
 - **iPhone:** a SwiftUI app and XcodeGen project definition exist, with a Photos writer for a pre-paired Live Photo. The actual Live Photo pair encoder, native Supabase catalogue/session integration and physical-device testing remain. iOS requires the user to apply wallpapers through Apple's own wallpaper flow; apps cannot silently replace system wallpaper. A third-party app cannot replace the normal cellular incoming-call screen.
