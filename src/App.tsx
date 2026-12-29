@@ -6,7 +6,7 @@ import AdminConsole from "./components/AdminConsole";
 import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
-type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; is_call_theme?: boolean; mood_tags?: string[] };
+type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; asset_path?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; is_call_theme?: boolean; mood_tags?: string[] };
 type Card = { id: string; title: string; description: string; cat: string; preview: string | null; motion: string | null; premium: boolean; dynamic: boolean; tone: string; tags: string[]; callTheme?: boolean };
 const defaultCats: Category[] = [
   ["female","Za kike","mood"],["male","Za kiume","mood"],["heroic","Kishujaa","mood"],["gentle","Upole","mood"],["romance","Mapenzi","emotion"],["sadness","Huzuni","emotion"],["happiness","Furaha","emotion"],["motivation","Motisha","emotion"],["african-history","Historia ya Afrika","history"],["african-tourism","Utalii wa Afrika","tourism"],["african-values","Maadili ya Afrika","culture"],["tanzania-dynamic","Tanzania Inayobadilika","dynamic"],["africa-east","Afrika Mashariki","region"],["africa-west","Afrika Magharibi","region"],["africa-north","Afrika Kaskazini","region"],["africa-central","Afrika ya Kati","region"],["africa-south","Afrika Kusini","region"],["call-screen","Call Screen Themes","call_theme"],["nature","Asili","nature"],["abstract","Abstract","art"],["luxury","Luxury","art"]
@@ -47,7 +47,7 @@ export default function App() {
   const [weather,setWeather] = useState<WeatherKind>("unknown");
   const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
   const [region,setRegion] = useState<string|null>(getRegionFromTimezone());
-  const [trial,setTrial] = useState(7);
+  const [trial,setTrial] = useState(7);\n  const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [sessionReady,setSessionReady] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{
@@ -60,15 +60,15 @@ export default function App() {
       setSessionReady(true);
       const [c,w,t,v]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
-        supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
+        supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true)
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
-      if(w.data?.length)setWalls(w.data.map((item:Wallpaper)=>({id:item.id,title:item.title,description:item.description,cat:c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract",preview:item.poster_url??item.preview_url,motion:item.motion_url??null,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[c.data?.find((x:Category)=>x.id===item.category_id)?.slug??""]??"neon",tags:item.mood_tags??[]})));
+      if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
-      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const row of v.data as (MotionVariant & {wallpaper_id:string})[]){(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
+      if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
     return()=>{active=false};
   },[]);
@@ -80,7 +80,7 @@ export default function App() {
         const url=`https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&current=weather_code,temperature_2m&timezone=auto`;
         const response=await fetch(url);if(!response.ok)throw new Error("Weather unavailable");
         const data=await response.json();setWeather(weatherFromOpenMeteo(data.current?.weather_code));
-        const zone=String(data.timezone??"");if(zone.startsWith("Africa/"))setRegion(getRegionFromTimezone());
+        const zone=String(data.timezone??"");if(zone.startsWith("Africa/"))setRegion(getRegionFromTimezone(zone));
       }catch{setWeather("unknown")}
     },()=>setLocationEnabled(false),{enableHighAccuracy:false,timeout:10000,maximumAge:1800000});
   };
@@ -89,7 +89,7 @@ export default function App() {
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>setPlans(true)}>Get Premium <Crown size={15}/></button></nav></header>
-    <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trial}-day free trial</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
+    <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trial}-day free trial{trialEndsAt?` · ends ${new Date(trialEndsAt).toLocaleDateString()}`:""}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
       <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
       <section className="section" id="discover"><div className="heading"><div><span className="eyebrow">THE MOVING WALLPAPER UNIVERSE</span><h2>Choose your <em>feeling.</em></h2><p>Mandhari zinazosogea, hisia zinazobadilika na hadithi za bara letu.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tafuta wallpaper..."/></label></div>
         <div className="motion-controls"><div className="mode-switch"><button className={mode==="smart_auto"?"selected":""} onClick={()=>setMode("smart_auto")}><Sparkles size={14}/> Smart Auto</button><button className={mode==="manual"?"selected":""} onClick={()=>{setMode("manual");setLockedId(null)}}><Moon size={14}/> Manual / Lock</button></div><div className="context-status"><span><Sun size={14}/> {label}</span><span>{weather==="rain"||weather==="storm"?<CloudRain size={14}/>:<Wind size={14}/>} {weather==="unknown"?"Hali ya hewa haijaunganishwa":weather}</span><button onClick={enableLocation}><MapPin size={14}/> {locationEnabled?"Location enabled":"Enable local weather"}</button></div></div>
