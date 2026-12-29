@@ -68,8 +68,9 @@ export default function App() {
     if(window.location.pathname === "/admin" || window.location.pathname === "/super-admin" || !supabase)return;
     let active=true;
     (async()=>{
-      const {data:{session}}=await supabase.auth.getSession();
-      if(!session) await supabase.auth.signInAnonymously();
+      const {data:{session:currentSession}}=await supabase.auth.getSession();
+      if(!currentSession) await supabase.auth.signInAnonymously();
+      const {data:{session:activeSession}}=await supabase.auth.getSession();
       if(!active)return;
       setSessionReady(true);
       try {
