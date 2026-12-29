@@ -109,8 +109,69 @@ object MamuSupabase {
     }
 
     suspend fun signedMotionUrl(item: WallpaperItem): String? {
+        val variantUrl = bestVariantUrl(item.id)
+        if (variantUrl != null) return variantUrl
         item.motionUrl?.takeIf { it.startsWith("https://") }?.let { return it }
         val path = item.assetPath ?: return null
+        return signMotionPath(path)
+    }
+
+    private suspend fun bestVariantUrl(wallpaperId: String): String? {
+        val session = client.auth.currentSessionOrNull() ?: return null
+        val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_motion_variants?select=asset_path,time_windows,weather_conditions,region_codes,priority&wallpaper_id=eq.$wallpaperId&is_active=eq.true&order=priority.desc")
+        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+            setRequestProperty("Accept", "application/json")
+        }
+        val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        connection.disconnect()
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val daypart = when (hour) {
+            in 5..6 -> "sunrise"
+            in 7..10 -> "morning"
+            in 11..14 -> "noon"
+            in 15..18 -> "sunset"
+            else -> "night"
+        }
+        val zone = java.util.TimeZone.getDefault().id
+        val region = when {
+            zone.contains("Dar_es_Salaam") || zone.contains("Nairobi") || zone.contains("Kampala") || zone.contains("Kigali") || zone.contains("Addis_Ababa") -> "east"
+            zone.contains("Lagos") || zone.contains("Accra") || zone.contains("Dakar") || zone.contains("Abidjan") -> "west"
+            zone.contains("Cairo") || zone.contains("Tunis") || zone.contains("Casablanca") || zone.contains("Algiers") -> "north"
+            zone.contains("Johannesburg") || zone.contains("Windhoek") || zone.contains("Gaborone") || zone.contains("Harare") -> "south"
+            zone.startsWith("Africa/") -> "central"
+            else -> null
+        }
+        fun values(row: JSONObject, key: String): Set<String> {
+            val array = row.optJSONArray(key) ?: return emptySet()
+            return (0 until array.length()).map { array.optString(it) }.toSet()
+        }
+        val candidates = (0 until rows.length()).mapNotNull { index ->
+            val row = rows.getJSONObject(index)
+            val path = row.optString("asset_path")
+            if (path.isBlank()) return@mapNotNull null
+            val times = values(row, "time_windows")
+            val weather = values(row, "weather_conditions")
+            val regions = values(row, "region_codes")
+            val timeMatch = times.isEmpty() || "any" in times || daypart in times
+            val weatherMatch = weather.isEmpty() || "any" in weather || "unknown" in weather
+            val regionMatch = regions.isEmpty() || "any" in regions || (region != null && region in regions)
+            if (!timeMatch || !weatherMatch || !regionMatch) return@mapNotNull null
+            val score = row.optInt("priority", 0) * 100 + (if (daypart in times) 10 else 0) + (if (region != null && region in regions) 5 else 0)
+            path to score
+        }.sortedByDescending { it.second }
+        for ((path, _) in candidates) {
+            val signed = signMotionPath(path)
+            if (signed != null) return signed
+        }
+        return null
+    }
+
+    private suspend fun signMotionPath(path: String): String? {
         val session = client.auth.currentSessionOrNull() ?: return null
         val encodedPath = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8") }
         val signingUrl = URL("$PROJECT_URL/storage/v1/object/sign/mamu-motion/$encodedPath")
