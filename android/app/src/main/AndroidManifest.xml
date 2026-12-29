@@ -15,12 +15,12 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".MamuWallpaperService"
+            android:name=".MamuLiveWallpaperService"
             android:label="@string/wallpaper_name"
             android:permission="android.permission.BIND_WALLPAPER"
             android:exported="true">
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
-            <meta-data android:name="android.service.wallpaper" android:resource="@xml/mamu_wallpaper" />
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_wallpaper" />
         </service>
     </application>
 </manifest>
