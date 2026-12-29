@@ -4,10 +4,10 @@ import {supabase} from "../lib/supabase";
 type PlanCode="pro_monthly"|"pro_yearly"|"pro_lifetime";
 type PaymentInfo={enabled:boolean;provider:string;recipient_name:string;recipient_number:string;instructions:string};
 
-const plans:{code:PlanCode;eyebrow:string;price:string;duration:string;description:string}[]=[
- {code:"pro_monthly",eyebrow:"PRO MONTHLY",price:"TSh 3,500",duration:"Siku 30",description:"Mpango wa mwezi"},
- {code:"pro_yearly",eyebrow:"PRO YEARLY · Okoa zaidi",price:"TSh 25,000",duration:"Siku 365",description:"Mpango wa mwaka"},
- {code:"pro_lifetime",eyebrow:"PRO LIFETIME",price:"TSh 65,000",duration:"Mara moja · Bila kuisha",description:"Lipa mara moja, tumia bila kikomo"},
+const plans:{code:PlanCode;eyebrow:string;price:string;usd:string;duration:string;description:string}[]=[
+ {code:"pro_monthly",eyebrow:"PRO MONTHLY",price:"TSh 3,500",usd:"$2.99",duration:"Siku 30",description:"Mpango wa mwezi"},
+ {code:"pro_yearly",eyebrow:"PRO YEARLY · Okoa zaidi",price:"TSh 25,000",usd:"$19.99",duration:"Siku 365",description:"Mpango wa mwaka"},
+ {code:"pro_lifetime",eyebrow:"PRO LIFETIME",price:"TSh 65,000",usd:"$39.99",duration:"Mara moja · Bila kuisha",description:"Lipa mara moja, tumia bila kikomo"},
 ];
 
 export default function SubscriptionPlans(){
@@ -31,7 +31,8 @@ export default function SubscriptionPlans(){
  return <section id="plans" className="section plans">
   <div className="heading center"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua <em>mpango wako.</em></h2><p>Jaribio la siku 7 kwa mtumiaji mpya. Hakuna auto-renewal; muda wa Pro huanza baada ya Super Admin kuthibitisha malipo.</p></div></div>
   <div className="plansGrid">
-   {plans.map(item=><button key={item.code} type="button" className={plan===item.code?"plan-card featured":"plan-card"} onClick={()=>setPlan(item.code)}><span className="eyebrow">{item.eyebrow}</span><strong>{item.price}</strong><small>{item.duration}</small><span>{item.description}</span></button>)}
+   <div className="plan-card free-plan-card"><span className="eyebrow">FREE · BURE</span><strong>TSh 0</strong><small>Kila mwezi / mwaka</small><span>Hadi wallpapers 30 za kawaida · AI mara 3 kwa siku · matangazo.</span></div>
+   {plans.map(item=><button key={item.code} type="button" className={plan===item.code?"plan-card featured":"plan-card"} onClick={()=>setPlan(item.code)}><span className="eyebrow">{item.eyebrow}</span><strong>{item.price}</strong><small>{item.usd} · {item.duration}</small><span>{item.description}</span></button>)}
   </div>
   {payment.enabled&&payment.recipient_number?<div className="payment-form subscription-payment">
    <span className="eyebrow">MALIPO YA MAMU · {payment.provider}</span>
