@@ -1,5 +1,6 @@
 package com.eam.mamu
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -173,8 +174,8 @@ class MamuWallpaperService : WallpaperService() {
     }
 
     companion object {
-        fun setMotionUrl(service: MamuWallpaperService, url: String) {
-            service.getSharedPreferences("mamu_wallpaper", MODE_PRIVATE).edit().putString("motion_url", url).apply()
+        fun setMotionUrl(context: Context, url: String) {
+            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).apply()
         }
     }
 }
