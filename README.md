@@ -7,7 +7,7 @@ MAMU is an independent Android/iPhone moving-wallpaper product with a web discov
 - Smart Auto is the default: scene variants are selected by local time, opted-in local weather and African region. Manual mode lets a user lock a selected scene. If location is declined, use time-only adaptation; if weather is unavailable, keep motion and use a neutral variant.
 - Collections include love, sadness, happiness, motivation, African commanders and historical figures, tourism, cultural values, Tanzania dynamic scenes, and regional collections across East, West, North, Central and Southern Africa.
 - Historical and cultural editorial content must be source-backed and accurately contextualized.
-- Seven-day first-use trial; TSh 5,000 monthly; TSh 50,000 yearly.
+- Free / Pro / Pro Lifetime subscriptions: Free TSh 0; Pro Monthly TSh 3,500; Pro Yearly TSh 25,000; Pro Lifetime one-time TSh 65,000. Pro has a seven-day trial when selected.
 - Customers browse without an email/password gate. Admin access is separate and role-protected.
 
 ## Current implementation
