@@ -11,7 +11,7 @@ const date = (value: string | null) => value ? new Date(value).toLocaleString() 
 
 export default function SuperAdminDashboard() {
   const [session, setSession] = useState<any>(null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState("mwalimueckson2104@gmail.com");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,7 @@ export default function SuperAdminDashboard() {
   const sendLink = async () => {
     if (!supabase || !email.trim()) return;
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: true } });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: false } });
     setMessage(error ? error.message : "Kiungo salama kimetumwa ikiwa email hii imesajiliwa. Fungua email kwenye kifaa hiki.");
     setLoading(false);
   };
