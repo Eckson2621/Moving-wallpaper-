@@ -27,7 +27,7 @@ Keep the GitHub connection active. Deploy the production branch only after the d
 
 ## iOS
 
-- A full Xcode project and signing configuration are still required.
+- Generate the Xcode project from `ios/project.yml` with XcodeGen, then configure Apple signing in Xcode.
 - Implement the Live Photo pair encoder with matching Apple content identifiers and still-image-time metadata.
 - Test Photos permission and manual wallpaper-setting flow on physical iPhones.
 - Do not claim replacement of the standard cellular incoming-call screen.
