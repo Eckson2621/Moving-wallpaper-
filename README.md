@@ -35,8 +35,15 @@ MAMU is an Android-first moving-wallpaper product with a web discovery preview. 
 - **iPhone/iOS:** deferred and excluded from the initial release and CI. Existing experimental iOS source files are retained but are not supported, built or advertised; Android is the only supported native mobile platform for this release.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
 - **Payments:** Payment destination details are managed privately in MAMU settings. Customers submit a payer phone and transaction reference; Super Admin manually verifies the real transaction before activation. No automated provider verification API is connected.
-- **Deployment:** GitHub branch/PR is still under validation. Do not merge or call production live until CI passes and the Cloudflare Pages deployment is verified.
+- **Deployment:** a guarded Cloudflare Workers deployment workflow is included. It builds and deploys on pushes to `main` or manual dispatch, but deploys only when repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist. Until those secrets are configured and a successful production deployment is confirmed, the site must not be described as live. The Worker name is `mamu` and serves the Vite `dist/` bundle via `wrangler.toml`.
 - **Security:** service-role/secret keys stay server-side. Admin and payment actions run through authenticated Edge Functions and database routines; no secret key belongs in the browser.
+
+## Cloudflare production deployment
+1. In GitHub repository Settings → Secrets and variables → Actions, add `CLOUDFLARE_API_TOKEN` (Workers Scripts:Edit for the target account) and `CLOUDFLARE_ACCOUNT_ID`.
+2. Confirm the Cloudflare account owns the intended `mamu` Worker name and domain/Workers.dev route.
+3. Merge the reviewed PR to `main`; the deployment workflow runs automatically. It can also be run from Actions → Deploy MAMU to Cloudflare Workers → Run workflow.
+4. Verify the deployment URL and test the web app, sign-in/trial flow, catalogue, and Studio before announcing launch.
+5. Never put Supabase service-role keys in Vite variables or browser code. Only the Supabase publishable/anon key belongs in the web build.
 
 ## Local development
 ```bash
