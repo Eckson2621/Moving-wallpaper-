@@ -4,13 +4,11 @@ import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
 import AdminConsole from "./components/AdminConsole";
 import SubscriptionPlans from "./components/SubscriptionPlans";
-import SuperAdminDashboard from "./components/SuperAdminDashboard";
 import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
 type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; asset_path?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; is_call_theme?: boolean; mood_tags?: string[] };
 type Card = { id: string; title: string; description: string; cat: string; preview: string | null; motion: string | null; premium: boolean; dynamic: boolean; tone: string; tags: string[]; callTheme?: boolean };
-type PaymentInfo = { enabled:boolean; provider:string; recipient_name:string; recipient_number:string; instructions:string };
 const defaultCats: Category[] = [
   ["female","Za kike","mood"],["male","Za kiume","mood"],["heroic","Kishujaa","mood"],["gentle","Upole","mood"],["romance","Mapenzi","emotion"],["sadness","Huzuni","emotion"],["happiness","Furaha","emotion"],["motivation","Motisha","emotion"],["african-history","Historia ya Afrika","history"],["african-tourism","Utalii wa Afrika","tourism"],["african-values","Maadili ya Afrika","culture"],["tanzania-dynamic","Tanzania Inayobadilika","dynamic"],["africa-east","Afrika Mashariki","region"],["africa-west","Afrika Magharibi","region"],["africa-north","Afrika Kaskazini","region"],["africa-central","Afrika ya Kati","region"],["africa-south","Afrika Kusini","region"],["call-screen","Call Screen Themes","call_theme"],["nature","Asili","nature"],["abstract","Abstract","art"],["luxury","Luxury","art"]
 ].map(([slug,name,group_key])=>({id:slug,slug,name,group_key}));
@@ -44,7 +42,6 @@ export default function App() {
   const [mode,setMode] = useState<"smart_auto"|"manual">(()=>{try{return window.localStorage.getItem("mamu.mode")==="manual"?"manual":"smart_auto"}catch{return "smart_auto"}});
   const [lockedId,setLockedId] = useState<string|null>(()=>{try{return window.localStorage.getItem("mamu.locked-wallpaper")}catch{return null}});
   const [menu,setMenu] = useState(false);
-  const [plans,setPlans] = useState(false);
   const [locationEnabled,setLocationEnabled] = useState(false);
   const [weather,setWeather] = useState<WeatherKind>("unknown");
   const [daypart,setDaypart] = useState<Daypart>(getDaypart(new Date().getHours()));
@@ -53,13 +50,7 @@ export default function App() {
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [trialStatus,setTrialStatus] = useState("checking");
   const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
-  const [paymentInfo,setPaymentInfo] = useState<PaymentInfo>({enabled:false,provider:"Mobile Money",recipient_name:"",recipient_number:"",instructions:"Malipo bado hayajawashwa."});
-  const [paymentPlan,setPaymentPlan] = useState<"monthly"|"yearly">("monthly");
   const [currentPlan,setCurrentPlan] = useState<string>("free");
-  const [payerPhone,setPayerPhone] = useState("");
-  const [paymentReference,setPaymentReference] = useState("");
-  const [paymentMessage,setPaymentMessage] = useState("");
-  const [paymentSubmitting,setPaymentSubmitting] = useState(false);
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{try{window.localStorage.setItem("mamu.mode",mode);if(lockedId)window.localStorage.setItem("mamu.locked-wallpaper",lockedId);else window.localStorage.removeItem("mamu.locked-wallpaper")}catch{}},[mode,lockedId]);
   useEffect(()=>{
@@ -77,23 +68,23 @@ export default function App() {
         if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
         const tracked = await supabase.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
         if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
-        const {data:deviceTrial}=await supabase.from("device_profiles").select("trial_started_at,trial_ends_at").eq("user_id",activeSession?.user?.id??"").maybeSingle();
-        if(deviceTrial?.trial_ends_at){setTrialEndsAt(deviceTrial.trial_ends_at);setTrialStatus(new Date(deviceTrial.trial_ends_at).getTime()>Date.now()?"trial_active":"trial_expired")}
+        const trialResult = await supabase.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+        if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
+        if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
+        setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
       } catch { setTrialStatus("unavailable"); /* browsing remains available if trial service is temporarily offline */ }
-      const [c,w,t,v,p,s]=await Promise.all([
+      const [c,w,t,v,s]=await Promise.all([
         supabase.from("wallpaper_categories").select("id,slug,name,group_key").eq("is_active",true).order("sort_order"),
         supabase.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         supabase.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         supabase.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
-        supabase.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle(),
         supabase.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
       ]);
       if(!active)return;
       if(c.data?.length)setCategories(c.data);
       if(w.data?.length){const cards=await Promise.all(w.data.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(item.asset_path,3600);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(t.data?.value)setTrial(Number(t.data.value));
-      if(p.data?.value)setPaymentInfo(p.data.value as PaymentInfo);
-      const activeSubscription=s.data?.find((x:any)=>x.plan_code==="pro_lifetime"||!x.ends_at||new Date(x.ends_at).getTime()>Date.now());
+      const activeSubscription=s.data?.find((x:any)=>(x.plan_code==="monthly"||x.plan_code==="yearly")&&(!x.ends_at||new Date(x.ends_at).getTime()>Date.now()));
       if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await supabase.storage.from("mamu-motion").createSignedUrl(row.asset_path,3600);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=supabase.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
@@ -117,14 +108,13 @@ export default function App() {
     const timer=window.setInterval(refreshLocalWeather,30*60*1000);
     return()=>window.clearInterval(timer);
   },[locationEnabled,refreshLocalWeather]);
-  const submitPayment=async()=>{if(!supabase)return;if(!payerPhone.trim()||!paymentReference.trim()){setPaymentMessage("Jaza namba ya simu uliyolipia na transaction ID.");return}setPaymentSubmitting(true);const {data,error}=await supabase.functions.invoke("submit-payment",{body:{plan_code:paymentPlan,payer_phone:payerPhone.trim(),provider_reference:paymentReference.trim()}});setPaymentMessage(error?error.message:(data?.status==="pending_review"?"Ombi lako limepokelewa. Linasubiri uthibitisho wa Finance Admin.":"Ombi limetumwa."));if(!error){setPaymentReference("");}setPaymentSubmitting(false)};
-  const hasPremiumAccess=currentPlan==="pro_lifetime"||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
-  const availableWalls=hasPremiumAccess?walls:walls.filter(w=>!w.premium).slice(0,30);
+  const hasPremiumAccess=((currentPlan==="monthly"||currentPlan==="yearly")&&(!subscriptionEndsAt||new Date(subscriptionEndsAt).getTime()>Date.now()))||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now())||!!(subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
+  const availableWalls=walls;
   const visible=useMemo(()=>availableWalls.filter(w=>(category==="all"||w.cat===category)&&(mode!=="manual"||!lockedId||w.id===lockedId)&&(`${w.title} ${w.description} ${w.tags.join(" ")}`).toLowerCase().includes(query.toLowerCase())),[availableWalls,category,query,mode,lockedId]);
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
-  if (window.location.pathname === "/super-admin") return <SuperAdminDashboard/>;
+  if (window.location.pathname === "/super-admin") return <AdminConsole/>;
   return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>
     <main><section className="hero"><div><span className="eyebrow">✳ MOVING WALLPAPERS · AFRICAN STORIES</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta simu yako hai kwa moving wallpapers zinazotembea: hisia, historia, utalii na tamaduni za Afrika. Si picha zinazoganda.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ Motion, not still images</label></div></section>
       <div className="ticker">LOVE ✳ HAPPINESS ✳ AFRICAN HISTORY ✳ TOURISM ✳ CULTURE ✳ TANZANIA ✳</div>
