@@ -239,6 +239,32 @@ const CURATED: CuratedItem[] = [
     tags: ["South Africa", "Cape Town", "Machweo", "Pwani", "Bahari"],
   },
 
+
+  {
+    fileTitle: "File:Karkloof Falls.webm",
+    slug: "south-africa-karkloof-falls-motion",
+    title: "Maporomoko ya Karkloof",
+    description: "Maji yakishuka katika maporomoko ya Karkloof, KwaZulu-Natal, Afrika Kusini.",
+    category: "african-waterways", country: "ZA", region: "south", location: "Karkloof Falls, KwaZulu-Natal, South Africa",
+    tags: ["South Africa", "Karkloof", "Maporomoko", "Maji", "Asili"],
+  },
+  {
+    fileTitle: "File:Top of the Murchision Falls on the river Nile.webm",
+    slug: "uganda-murchison-falls-nile-top-motion",
+    title: "Mto Nile na Maporomoko ya Murchison",
+    description: "Maji ya Mto Nile yakipita kwenye eneo la juu la maporomoko ya Murchison nchini Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
+    tags: ["Uganda", "Murchison Falls", "Mto Nile", "Maporomoko", "Maji"],
+  },
+  {
+    fileTitle: "File:The Murchision Falls on River Nile.webm",
+    slug: "uganda-murchison-falls-river-nile-motion",
+    title: "Maji ya Murchison Falls",
+    description: "Mwonekano wa maji yanayotiririka katika maporomoko ya Murchison kwenye Mto Nile, Uganda.",
+    category: "african-waterways", country: "UG", region: "east", location: "Murchison Falls, River Nile, Uganda",
+    tags: ["Uganda", "Murchison Falls", "River Nile", "Maji", "Mandhari"],
+  },
+
 ];
 
 function clean(value: unknown): string {
