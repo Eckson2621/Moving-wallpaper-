@@ -295,6 +295,24 @@ const CURATED: CuratedItem[] = [
     tags: ["Central African Republic", "Dzanga Bai", "Tembo wa msituni", "Misitu", "Wanyamapori"],
   },
 
+
+  {
+    fileTitle: "File:Small african fan palm tree giginya.webm",
+    slug: "nigeria-potiskum-african-fan-palm-motion",
+    title: "Mtende wa Giginya wa Potiskum",
+    description: "Mmea wa mtende wa Kiafrika aina ya giginya katika msitu wa Potiskum, kaskazini mwa Nigeria.",
+    category: "african-forests-plants", country: "NG", region: "west", location: "Potiskum, Yobe State, Nigeria",
+    tags: ["Nigeria", "Potiskum", "Giginya", "Mtende wa Afrika", "Mimea", "Msitu"],
+  },
+  {
+    fileTitle: "File:Wildlife Habitat in Africa.webm",
+    slug: "africa-wildlife-habitat-motion",
+    title: "Makazi ya Wanyamapori Afrika",
+    description: "Mandhari ya wanyamapori katika mazingira yao ya asili, kutoka mradi wa Home + Habitat in Africa nchini Nigeria.",
+    category: "african-wildlife", country: "NG", region: "west", location: "Nigeria (Home + Habitat in Africa project)",
+    tags: ["Nigeria", "Wanyamapori", "Mazingira asilia", "Home and Habitat Africa", "Asili"],
+  },
+
 ];
 
 function clean(value: unknown): string {
