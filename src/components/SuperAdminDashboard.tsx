@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink } from "lucide-react";
 
@@ -18,40 +18,52 @@ export default function SuperAdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments">("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const dashboardRequestInFlight = useRef(false);
+  const authGeneration = useRef(0);
 
   const loadDashboard = useCallback(async () => {
     if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
+    if (dashboardRequestInFlight.current) return;
+    dashboardRequestInFlight.current = true;
+    const requestGeneration = authGeneration.current;
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("super-admin-dashboard", { body: {} });
-    if (error || data?.error) {
-      setDashboard(null);
-      setMessage(data?.error === "super_admin_required" ? "Akaunti hii haina ruhusa ya Super Admin." : data?.error === "permanent_admin_identity_required" ? "Tumia akaunti ya kudumu ya msimamizi, si session ya mgeni." : `Imeshindikana kupakia dashboard: ${error?.message ?? data?.error ?? "hitilafu isiyojulikana"}`);
-    } else {
-      setDashboard(data as Dashboard);
-      setMessage("Uthibitisho wa Super Admin umekamilika. Takwimu zimepakiwa.");
+    try {
+      const { data, error } = await supabase.functions.invoke("super-admin-dashboard", { body: {} });
+      if (requestGeneration !== authGeneration.current) return;
+      if (error || data?.error) {
+        setDashboard(null);
+        setMessage(data?.error === "super_admin_required" ? "Akaunti hii haina ruhusa ya Super Admin." : data?.error === "permanent_admin_identity_required" ? "Tumia akaunti ya kudumu ya msimamizi, si session ya mgeni." : `Imeshindikana kupakia dashboard: ${error?.message ?? data?.error ?? "hitilafu isiyojulikana"}`);
+      } else {
+        setDashboard(data as Dashboard);
+        setMessage("Uthibitisho wa Super Admin umekamilika. Takwimu zimepakiwa.");
+      }
+    } catch (error) {
+      if (requestGeneration === authGeneration.current) {
+        setDashboard(null);
+        setMessage(`Imeshindikana kupakia dashboard: ${error instanceof Error ? error.message : "tatizo la mtandao"}`);
+      }
+    } finally {
+      dashboardRequestInFlight.current = false;
+      if (requestGeneration === authGeneration.current) setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
     if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
+    // INITIAL_SESSION is the single source of truth on mount. Avoid racing a separate
+    // getSession() call against the auth listener, which can cause duplicate loads.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (!alive) return;
-      setSession(data.session);
-      if (data.session?.user) void loadDashboard();
-      else setMessage("Ingia kwa akaunti yako ya Super Admin.");
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
-      // Keep this callback synchronous. Supabase holds its auth lock while notifying
-      // listeners; invoking an Edge Function here can re-enter auth token lookup and
-      // cause a lock timeout/session flicker. Defer dashboard loading until after the
-      // auth event has completed.
       setSession(next);
       if (next?.user) {
-        window.setTimeout(() => { void loadDashboard(); }, 0);
+        if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+          window.setTimeout(() => { if (alive) void loadDashboard(); }, 0);
+        }
       } else {
+        authGeneration.current += 1;
         setDashboard(null);
+        setLoading(false);
         setMessage("Ingia kwa akaunti yako ya Super Admin.");
       }
     });
