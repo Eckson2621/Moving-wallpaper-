@@ -43,9 +43,17 @@ export default function SuperAdminDashboard() {
       else setMessage("Ingia kwa akaunti yako ya Super Admin.");
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      // Keep this callback synchronous. Supabase holds its auth lock while notifying
+      // listeners; invoking an Edge Function here can re-enter auth token lookup and
+      // cause a lock timeout/session flicker. Defer dashboard loading until after the
+      // auth event has completed.
       setSession(next);
-      if (next?.user) void loadDashboard();
-      else { setDashboard(null); setMessage("Ingia kwa akaunti yako ya Super Admin."); }
+      if (next?.user) {
+        window.setTimeout(() => { void loadDashboard(); }, 0);
+      } else {
+        setDashboard(null);
+        setMessage("Ingia kwa akaunti yako ya Super Admin.");
+      }
     });
     return () => { alive = false; subscription.unsubscribe(); };
   }, [loadDashboard]);
