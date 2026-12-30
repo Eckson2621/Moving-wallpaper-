@@ -12,6 +12,7 @@ const date = (value: string | null) => value ? new Date(value).toLocaleString() 
 export default function SuperAdminDashboard() {
   const [session, setSession] = useState<any>(null);
   const [email, setEmail] = useState("mwalimueckson2104@gmail.com");
+  const [password, setPassword] = useState("");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
@@ -49,6 +50,21 @@ export default function SuperAdminDashboard() {
     return () => { alive = false; subscription.unsubscribe(); };
   }, [loadDashboard]);
 
+  const signInWithPassword = async () => {
+    if (!supabase || !email.trim() || !password) return;
+    setLoading(true);
+    setMessage("Inathibitisha email na password...");
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      setMessage(error.message === "Invalid login credentials" ? "Email au password si sahihi. Hakikisha unatumia password ya mtumiaji huyo wa Supabase Auth." : `Imeshindikana kuingia: ${error.message}`);
+      setLoading(false);
+      return;
+    }
+    setPassword("");
+    setMessage("Umeingia. Inakagua ruhusa ya Super Admin...");
+    setLoading(false);
+  };
+
   const sendLink = async () => {
     if (!supabase || !email.trim()) return;
     setLoading(true);
@@ -68,7 +84,7 @@ export default function SuperAdminDashboard() {
     await loadDashboard();
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" /></label><button className="btn" disabled={loading || !email.trim()} onClick={sendLink}>{loading ? "Inatuma..." : "Tuma kiungo salama"}</button><p className="admin-message">{message}</p><a href="/">Rudi MAMU</a></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="username" /></label><label>Password ya Supabase User<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Weka password ya akaunti yako" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia kwa Password"}</button><button type="button" className="btn btn-secondary" disabled={loading || !email.trim()} onClick={() => void sendLink()}>Au tuma kiungo salama kwa email</button><p className="admin-message" role="status">{message}</p><a href="/">Rudi MAMU</a></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
