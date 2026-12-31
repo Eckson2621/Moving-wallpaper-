@@ -29,7 +29,7 @@ The Android APK now loads the same MAMU web feed in a hardened WebView and expos
 - MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
 - Storage uses a private `mamu-motion` bucket and public `mamu-posters` bucket. Video upload limit is 50 MB; poster limit is 5 MB.
 - Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
-- Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and 45-minute signed-URL refresh. It also has a continuously animated fallback with moving clouds, light, stars and water.
+- Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and daily signed-URL refresh (refreshed immediately when the live wallpaper becomes visible). It also has a continuously animated fallback with moving clouds, light, stars and water.
 
 ## Membership and payment rules
 - Free: TSh 0 monthly / TSh 0 yearly; up to 30 standard wallpapers, 3 AI-generation quota reservations per UTC day, and ad placements.
