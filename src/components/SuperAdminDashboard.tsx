@@ -251,8 +251,8 @@ export default function SuperAdminDashboard() {
         {tab === "import" ? <section className="admin-card super-admin-import">
           <span className="eyebrow">MAMU CONTENT INGESTION</span>
           <h2>Import moving wallpapers</h2>
-          <p>Ingiza video kutoka orodha ya vyanzo vya Wikimedia Commons vilivyowekwa kwenye importer. Mfumo hukagua leseni, aina ya faili, ubora na ukubwa kabla ya kuhifadhi video na poster kwenye Supabase Storage.</p>
-          <p><b>Muhimu:</b> kila kipengee kipya kitaingia kama <b>draft</b>. Hakuna wallpaper itakayochapishwa bila ukaguzi wa binadamu. Chanzo, mtayarishaji na leseni huhifadhiwa kwenye taarifa za wallpaper.</p>
+          <p>Kusanya video kutoka vyanzo vya nje vyenye leseni. Zitaonekana hapa kwa preview ili uzitazame na uhakiki muda, ubora, eneo, mtayarishaji na leseni kabla ya kuamua.</p>
+          <p><b>Muhimu:</b> Ukibonyeza <b>Kubali na Hifadhi</b>, video itaingia Supabase kama draft. Ukibonyeza <b>Kataa na Futa</b>, itafutwa kwenye foleni na haitapakiwa Supabase. Hakuna wallpaper itakayochapishwa moja kwa moja.</p>
           <div className="admin-stats super-admin-import-stats">
             <article><small>VIDEO ZINAZOSUBIRI</small><strong>{queuedWallpapers.length}</strong></article>
             <article><small>MATOKEO YA UTAFUTAJI</small><strong>{importResults.length}</strong></article>
