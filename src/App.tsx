@@ -67,7 +67,7 @@ export default function App() {
       event_type:"wallpaper_previewed",
       wallpaper_id:wallpaperId,
       category_slug:categorySlug,
-      metadata:{platform:"web"}
+      metadata:{platform:(window as Window & {MamuNative?:unknown}).MamuNative?"android":"web"}
     }).then(({error})=>{if(error){previewedWallpapers.current.delete(wallpaperId);console.warn("MAMU preview history:",error.message)}});
   },[]);
   useEffect(()=>{
@@ -99,6 +99,7 @@ export default function App() {
     let active=true;
     let contextRefreshTimer:number|undefined;
     let hasTrialAccess=false;
+    const platform=(window as Window & {MamuNative?:unknown}).MamuNative?"android":"web";
     const syncNativeSession=(accessToken:string|null)=>{
       try{(window as Window & {MamuNative?:{setAccessToken:(token:string|null)=>void}}).MamuNative?.setAccessToken(accessToken)}catch{}
     };
@@ -114,13 +115,13 @@ export default function App() {
       if(!active)return;
       if(activeSession){
         syncNativeSession(activeSession.access_token);
-        const {error:activityError}=await client.from("user_activity_events").insert({event_type:"app_open",metadata:{platform:"web",version:"0.2.0"}});
+        const {error:activityError}=await client.from("user_activity_events").insert({event_type:"app_open",metadata:{platform,version:"0.2.0"}});
         if(activityError)console.warn("MAMU activity history:",activityError.message);
         try {
           const key = "mamu.device.token.v1";
           let deviceToken = window.localStorage.getItem(key);
           if (!deviceToken) { deviceToken = window.crypto.randomUUID(); window.localStorage.setItem(key, deviceToken); }
-          const tracked = await client.functions.invoke("track-device", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+          const tracked = await client.functions.invoke("track-device", { body: { platform, device_token: deviceToken, app_version: "0.2.0", timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone } });
           if (tracked.error) console.warn("MAMU device registration:", tracked.error.message);
           const syncAfricaContext = async () => {
             const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -135,7 +136,7 @@ export default function App() {
           };
           await syncAfricaContext();
           contextRefreshTimer=window.setInterval(()=>{void syncAfricaContext()},24*60*60*1000);
-          const trialResult = await client.functions.invoke("start-trial", { body: { platform: "web", device_token: deviceToken, app_version: "0.2.0" } });
+          const trialResult = await client.functions.invoke("start-trial", { body: { platform, device_token: deviceToken, app_version: "0.2.0" } });
           if (trialResult.data?.trial_ends_at) setTrialEndsAt(trialResult.data.trial_ends_at);
           if (trialResult.data?.trial_days) setTrial(Number(trialResult.data.trial_days));
           hasTrialAccess=trialResult.data?.status==="trial_active" && !!trialResult.data?.trial_ends_at && new Date(trialResult.data.trial_ends_at).getTime()>Date.now();
