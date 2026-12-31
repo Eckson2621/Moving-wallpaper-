@@ -5,7 +5,7 @@ import MamuLiveExperience from "./components/MamuLiveExperience";
 import AdminConsole from "./components/AdminConsole";
 import SuperAdminDashboard from "./components/SuperAdminDashboard";
 import SubscriptionPlans from "./components/SubscriptionPlans";
-import { chooseMotionVariant, daypartLabel, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
+import { chooseMotionVariant, getDaypart, weatherFromOpenMeteo, type MotionVariant, type WeatherKind, type Daypart } from "./lib/wallpaper-engine";
 
 type Category = { id: string; slug: string; name: string; group_key?: string };
 type Wallpaper = { id: string; title: string; description: string; preview_url: string | null; poster_url?: string | null; motion_url?: string | null; asset_path?: string | null; category_id: string; is_premium: boolean; is_dynamic?: boolean; is_call_theme?: boolean; mood_tags?: string[] };
@@ -51,7 +51,7 @@ export default function App() {
   const [africaContextUpdatedAt,setAfricaContextUpdatedAt] = useState<string|null>(null);
   const [africaLiveReference,setAfricaLiveReference] = useState<AfricaLiveReference|null>(null);
   const africaCountryNames: Record<string,string> = { TZ:"Tanzania",KE:"Kenya",UG:"Uganda",RW:"Rwanda",BI:"Burundi",ET:"Ethiopia",SO:"Somalia",NG:"Nigeria",GH:"Ghana",SN:"Senegal",ZA:"Afrika Kusini",EG:"Misri",MA:"Morocco",CD:"DR Congo",ZM:"Zambia",ZW:"Zimbabwe",MZ:"Mozambique",NA:"Namibia",BW:"Botswana",CM:"Cameroon" };
-  const [trial,setTrial] = useState(7);
+  const [trial,setTrial] = useState(14);
   const [trialEndsAt,setTrialEndsAt] = useState<string|null>(null);
   const [trialStatus,setTrialStatus] = useState("checking");
   const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
