@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
+import SuperAdminManagement from "./SuperAdminManagement";
 import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff, RefreshCw, LogOut } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
@@ -19,7 +20,7 @@ export default function SuperAdminDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");
+  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import" | "management">("overview");
   const importing = false;
   const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");
   const [importResults, setImportResults] = useState<ImportResult[]>([]);
@@ -228,6 +229,7 @@ export default function SuperAdminDashboard() {
         <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setMessage("Mipango na subscriptions za MAMU.");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
         <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setMessage("Historia na uhakiki wa malipo.");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
         <button className={tab === "import" ? "selected" : ""} onClick={() => {setTab("import");setMessage("Kagua video ulizopata kabla ya kuziingiza Supabase.");setSidebarOpen(false);void loadImportQueue()}}><Image size={18}/> <span>Import Wallpapers</span></button>
+        <button className={tab === "management" ? "selected" : ""} onClick={() => {setTab("management");setMessage("Usimamizi kamili wa watumiaji, subscriptions, trial na usalama.");setSidebarOpen(false)}}><ShieldCheck size={18}/> <span>Usimamizi Kamili</span></button>
         <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>MANAGEMENT</span></div>
         <a href="/admin#wallpapers"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
@@ -248,6 +250,7 @@ export default function SuperAdminDashboard() {
         {tab === "devices" ? <section className="admin-card"><h2>Vifaa vilivyosajiliwa ({dashboard?.devices.length ?? 0})</h2><p>Orodha hii inategemea vifaa vilivyoripoti usajili kwa MAMU; si takwimu ya downloads za Play Store.</p>{dashboard?.devices.map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "—"} · {device.app_version ?? "—"} · Trial: {date(device.trial_ends_at)} · Last seen: {date(device.last_seen_at)}</small></div></div>)}</section> : null}
         {tab === "subscriptions" ? <section className="admin-card"><h2>Subscriptions ({dashboard?.subscriptions.length ?? 0})</h2>{dashboard?.subscriptions.map(sub => <div className="admin-row" key={sub.id}><div><b>{sub.email ?? sub.user_id}</b><small>{sub.plan_code} · {money(sub.amount_tzs)} · {sub.status} · {date(sub.starts_at)} hadi {date(sub.ends_at)}</small></div></div>)}</section> : null}
         {tab === "payments" ? <section className="admin-card"><h2>Historia ya malipo ({dashboard?.payments.length ?? 0})</h2>{dashboard?.payments.map(payment => <div className="admin-row super-admin-payment" key={payment.id}><div><b>{money(payment.amount_tzs)} · {payment.status}</b><small>{payment.email ?? payment.user_id} · {payment.payer_phone ?? "Simu —"} · Ref: {payment.provider_reference ?? "—"} · {date(payment.submitted_at)}</small>{payment.review_note ? <small>Maelezo: {payment.review_note}</small> : null}</div>{payment.status === "pending" ? <div className="admin-actions"><button disabled={loading} onClick={() => void review(payment.id, "confirm")}>Thibitisha</button><button disabled={loading} onClick={() => void review(payment.id, "reject")}>Kataa</button></div> : null}</div>)}</section> : null}
+        {tab === "management" ? <SuperAdminManagement /> : null}
         {tab === "import" ? <section className="admin-card super-admin-import">
           <span className="eyebrow">MAMU CONTENT INGESTION</span>
           <h2>Import moving wallpapers</h2>
