@@ -121,7 +121,7 @@ export default function SuperAdminDashboard() {
         return;
       }
       if (!data.session || !data.user) {
-        setMessage("Uthibitishaji haukurudisha session. Jaribu tena au tumia kiungo salama cha email.");
+        setMessage("Uthibitishaji haukurudisha session. Hakikisha mtandao upo, kisha pakia upya ukurasa na ujaribu tena.");
         return;
       }
       setPassword("");
