@@ -216,3 +216,6 @@
 .sam-health small{color:var(--muted,#a3adbb);overflow-wrap:anywhere}.sam-health b{font-size:22px}
 .sam-row details{margin-top:8px}.sam-row pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:11px}
 @media(max-width:760px){.sam-layout{grid-template-columns:1fr}.sam-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.sam-nav button{font-size:12px}.sam-row{grid-template-columns:1fr}.sam-actions{justify-content:flex-start}.sam-heading{align-items:flex-start}}
+
+.sam-content-block{display:grid;gap:9px;padding:13px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:12px}
+.sam-content-block h4{margin:0}.sam-content-block .sam-row{background:rgba(255,255,255,.018)}
