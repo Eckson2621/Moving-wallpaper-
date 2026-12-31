@@ -14,8 +14,11 @@ Deno.serve(async(req:Request)=>{
  if(!body.payment_id||!["confirm","reject"].includes(body.decision??""))return reply({error:"payment_id_and_decision_required"},400);
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:role}=await admin.from("admin_roles").select("role").eq("user_id",u.user.id).maybeSingle();
- if(role?.role!=="super_admin")return reply({error:"super_admin_required"},403);
+ if(!["super_admin","finance_admin"].includes(role?.role??""))return reply({error:"finance_admin_required"},403);
  const {data,error}=await admin.rpc("review_mamu_payment",{p_payment_id:body.payment_id,p_decision:body.decision,p_reviewer:u.user.id,p_review_note:(body.review_note??"Mobile money payment verified manually by Super Admin").slice(0,500)});
  if(error)return reply({error:"payment_review_failed",detail:error.message},409);
- return reply({result:data?.[0]??data});
+ const result=data?.[0]??data;
+ const {error:auditError}=await admin.from("super_admin_audit_logs").insert({actor_user_id:u.user.id,actor_email:u.user.email??null,action:"payment_"+body.decision,target_type:"payment_record",target_id:body.payment_id,after_data:result,metadata:{review_note:(body.review_note??"").slice(0,500)}});
+ if(auditError)console.error("payment audit failed",auditError.message);
+ return reply({result});
 });
