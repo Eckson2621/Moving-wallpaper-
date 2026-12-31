@@ -73,7 +73,7 @@ export default function App() {
       wallpaper_id:wallpaperId,
       category_slug:categorySlug,
       metadata:{platform:"web"}
-    }).then(({error})=>{if(error)console.warn("MAMU preview history:",error.message)});
+    }).then(({error})=>{if(error){previewedWallpapers.current.delete(wallpaperId);console.warn("MAMU preview history:",error.message)}});
   },[]);
   useEffect(()=>{
     const onBeforeInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event as BeforeInstallPromptEvent)};
