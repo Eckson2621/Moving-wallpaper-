@@ -1,5 +1,7 @@
 name = "mamu"
 compatibility_date = "2026-12-29"
+preview_urls = true
+previews = {}
 
 [assets]
 directory = "./dist"
