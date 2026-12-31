@@ -25,7 +25,8 @@ export default function SuperAdminManagement(){
   if(s==="trial"){const d=await invoke("trial_overview");setTrials(d.trials??[]);setDefaultDays(d.default_days??7)}
   if(s==="audit"){const d=await invoke("audit_list",{limit:100});setAudit(d.audit_logs??[])}
   if(s==="health")setHealth(await invoke("system_health"));
-  if(s==="roles"){const d=await invoke("roles_list");setRoles(d.admins??[])}\n  if(s==="content"){const [cats,walls]=await Promise.all([invoke("categories_list"),invoke("wallpapers_list")]);setCategories(cats.categories??[]);setWallpapers(walls.wallpapers??[])}
+  if(s==="roles"){const d=await invoke("roles_list");setRoles(d.admins??[])}
+  if(s==="content"){const [cats,walls]=await Promise.all([invoke("categories_list"),invoke("wallpapers_list")]);setCategories(cats.categories??[]);setWallpapers(walls.wallpapers??[])}
   setMessage("Taarifa zimepakiwa kutoka server.");
  }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}},[query,filter]);
  useEffect(()=>{void loadSection(section)},[section,filter]);
