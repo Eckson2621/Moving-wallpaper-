@@ -51,7 +51,7 @@ class MamuWallpaperService : WallpaperService() {
                         } catch (_: Exception) { }
                     }
                 }
-                handler.postDelayed(this, 15L * 60L * 1000L)
+                handler.postDelayed(this, 24L * 60L * 60L * 1000L)
             }
         }
 
@@ -72,7 +72,7 @@ class MamuWallpaperService : WallpaperService() {
             visibleNow = visible
             if (visible) {
                 handler.removeCallbacks(refreshTask)
-                handler.postDelayed(refreshTask, 15L * 60L * 1000L)
+                handler.postDelayed(refreshTask, 24L * 60L * 60L * 1000L)
                 val current = player
                 if (current != null && playerPrepared) {
                     try { if (!current.isPlaying) current.start() } catch (_: IllegalStateException) { loadMotionOrAnimate() }
