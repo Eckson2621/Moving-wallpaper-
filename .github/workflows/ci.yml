@@ -39,8 +39,20 @@ jobs:
           for (const icon of manifest.icons) {
             if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing PWA icon file: ${icon.src}`);
           }
+          const adminManifest = JSON.parse(readFileSync('dist/super-admin.webmanifest', 'utf8'));
+          if (adminManifest.id !== '/super-admin-app' || adminManifest.start_url !== '/super-admin') {
+            throw new Error('Super Admin manifest must have its own app identity and launch route');
+          }
+          for (const size of ['192x192', '512x512']) {
+            if (!adminManifest.icons.some(icon => icon.sizes === size && icon.type === 'image/png')) {
+              throw new Error(`Missing Super Admin PNG icon: ${size}`);
+            }
+          }
+          for (const icon of adminManifest.icons) {
+            if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing Super Admin icon file: ${icon.src}`);
+          }
           if (!existsSync('dist/sw.js')) throw new Error('Service worker was not copied to dist');
-          console.log('PWA manifest, PNG icons and service worker verified.');
+          console.log('MAMU and Super Admin manifests, PNG icons and service worker verified.');
           NODE
       - name: Upload web production bundle
         uses: actions/upload-artifact@v4
