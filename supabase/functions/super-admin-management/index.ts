@@ -32,7 +32,7 @@ Deno.serve(async req=>{
   }
   if(["user_suspend","user_restore"].includes(b.action)){
    const id=String(b.user_id??"");if(!id||id===actor.id)return reply({error:"invalid_target_user"},400);const u=await getUser(id);
-   if(u.app_metadata?.role==="super_admin")return reply({error:"cannot_suspend_super_admin"},409);
+   const {data:targetRole}=await db.from("admin_roles").select("role").eq("user_id",id).maybeSingle();if(targetRole?.role==="super_admin")return reply({error:"cannot_suspend_super_admin"},409);
    const suspended=b.action==="user_suspend",app_metadata={...(u.app_metadata??{}),mamu_suspended:suspended};
    const {error}=await db.auth.admin.updateUserById(id,{app_metadata,ban_duration:suspended?"876000h":"none"});
    if(error)return reply({error:"user_status_update_failed"},500);
@@ -72,6 +72,30 @@ Deno.serve(async req=>{
    if(b.action==="trial_set_default"){const {data:before}=await db.from("app_settings").select("value").eq("key","trial_days").maybeSingle();const {error}=await db.from("app_settings").upsert({key:"trial_days",value:days},{onConflict:"key"});if(error)return reply({error:"trial_setting_failed"},500);await audit(b.action,"app_setting","trial_days",before?.value??null,days);return reply({default_days:days})}
    if(b.action==="trial_extend_user"){const uid=String(b.user_id??"");const {data:before}=await db.from("device_profiles").select("*").eq("user_id",uid).maybeSingle();if(!before)return reply({error:"trial_profile_not_found"},404);const end=new Date((before.trial_ends_at?Date.parse(before.trial_ends_at):Date.now())+days*86400000).toISOString();const {data,error}=await db.from("device_profiles").update({trial_ends_at:end}).eq("user_id",uid).select("*").single();if(error)return reply({error:"trial_update_failed"},500);await audit(b.action,"device_profile",uid,before,data,{added_days:days});return reply({trial_ends_at:end})}
    const {data:rows,error}=await db.from("device_profiles").select("user_id,trial_started_at");if(error)return reply({error:"trial_global_read_failed"},500);let updated=0;for(const row of rows??[]){if(!row.trial_started_at)continue;const end=new Date(Date.parse(row.trial_started_at)+days*86400000).toISOString();const {error:e}=await db.from("device_profiles").update({trial_ends_at:end}).eq("user_id",row.user_id);if(!e)updated++}await audit(b.action,"trial_population",null,null,{updated,days});return reply({updated,days});
+  }
+  if(b.action==="categories_list"||b.action==="categories_update"){
+   if(b.action==="categories_list"){const {data,error}=await db.from("wallpaper_categories").select("*").order("sort_order");if(error)return reply({error:"category_list_failed"},500);return reply({categories:data??[]})}
+   const id=String(b.id??""),patch:Record<string,unknown>={};for(const k of ["name","description","sort_order","is_active","group_key","icon_key","region_scope"])if(b[k]!==undefined)patch[k]=b[k];
+   const {data:before}=await db.from("wallpaper_categories").select("*").eq("id",id).maybeSingle();const {data,error}=await db.from("wallpaper_categories").update(patch).eq("id",id).select("*").single();if(error)return reply({error:"category_update_failed"},500);await audit("category_update","wallpaper_category",id,before,data);return reply({category:data});
+  }
+  if(b.action==="wallpapers_list"){const {data,error}=await db.from("wallpapers").select("*,wallpaper_motion_variants(*),wallpaper_sources(*)").order("created_at",{ascending:false}).limit(500);if(error)return reply({error:"wallpaper_list_failed"},500);return reply({wallpapers:data??[]})}
+  if(b.action==="wallpaper_update"){
+   const id=String(b.id??""),{data:before}=await db.from("wallpapers").select("*").eq("id",id).maybeSingle();if(!before)return reply({error:"wallpaper_not_found"},404);
+   const patch:Record<string,unknown>={};for(const k of ["title","description","loop_duration_seconds","source_url","license_name","license_url","creator_credit","editorial_note","is_premium","is_published"])if(b[k]!==undefined)patch[k]=b[k];
+   if(b.is_archived!==undefined){patch.is_archived=!!b.is_archived;patch.archived_at=b.is_archived?new Date().toISOString():null;if(b.is_archived)patch.is_published=false}
+   const {data,error}=await db.from("wallpapers").update(patch).eq("id",id).select("*").single();if(error)return reply({error:"wallpaper_update_failed"},500);await audit("wallpaper_update","wallpaper",id,before,data);return reply({wallpaper:data});
+  }
+  if(b.action==="variant_update"||b.action==="variant_delete"){
+   const id=String(b.id??""),{data:before}=await db.from("wallpaper_motion_variants").select("*").eq("id",id).maybeSingle();if(!before)return reply({error:"variant_not_found"},404);
+   if(b.action==="variant_delete"){if(b.confirm!==true)return reply({error:"explicit_confirmation_required"},400);const {error}=await db.from("wallpaper_motion_variants").delete().eq("id",id);if(error)return reply({error:"variant_delete_failed"},500);await audit("variant_delete","wallpaper_motion_variant",id,before,null);return reply({status:"variant_deleted"})}
+   const patch:Record<string,unknown>={};for(const k of ["duration_seconds","trim_start_seconds","trim_end_seconds","priority","is_active","time_windows","weather_conditions","region_codes"])if(b[k]!==undefined)patch[k]=b[k];
+   const {data,error}=await db.from("wallpaper_motion_variants").update(patch).eq("id",id).select("*").single();if(error)return reply({error:"variant_update_failed"},500);await audit("variant_update","wallpaper_motion_variant",id,before,data);return reply({variant:data});
+  }
+  if(b.action==="source_update"){
+   const wallpaperId=String(b.wallpaper_id??""),id=String(b.id??"");const patch={wallpaper_id:wallpaperId,source_url:String(b.source_url??""),source_name:String(b.source_name??""),creator:String(b.creator??""),credit:String(b.credit??""),license_name:String(b.license_name??""),license_url:String(b.license_url??""),verification_note:String(b.verification_note??""),verified_at:b.verified?new Date().toISOString():null,updated_at:new Date().toISOString()};
+   if(!wallpaperId||!patch.source_url||!patch.license_name||!patch.license_url)return reply({error:"source_and_license_required"},400);
+   const result=id?await db.from("wallpaper_sources").update(patch).eq("id",id).select("*").single():await db.from("wallpaper_sources").insert(patch).select("*").single();
+   if(result.error)return reply({error:"source_update_failed",detail:result.error.message},500);await audit("source_update","wallpaper_source",result.data.id,null,result.data);return reply({source:result.data});
   }
   if(b.action==="audit_list"){const {data,error}=await db.from("super_admin_audit_logs").select("*").order("created_at",{ascending:false}).limit(Math.max(10,Math.min(200,Number(b.limit)||100)));if(error)return reply({error:"audit_list_failed"},500);return reply({audit_logs:data??[]})}
   if(b.action==="system_health"){const names=["device_profiles","subscriptions","payment_records","wallpapers","wallpaper_import_queue","super_admin_audit_logs"],counts:Record<string,number|null>={};for(const n of names){const {count,error}=await db.from(n).select("*",{count:"exact",head:true});counts[n]=error?null:count??0}const {data:buckets,error}=await db.storage.listBuckets();return reply({checked_at:new Date().toISOString(),database:"reachable",counts,storage_buckets:error?null:(buckets??[]).map(x=>x.name)})}
