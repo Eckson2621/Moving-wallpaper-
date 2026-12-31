@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff } from "lucide-react";
+import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff, RefreshCw, LogOut } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
 type Payment = { id: string; user_id: string; email: string | null; subscription_id: string; amount_tzs: number; currency: string; provider: string; provider_reference: string | null; payer_phone: string | null; status: string; submitted_at: string; reviewed_at: string | null; review_note: string | null };
 type Dashboard = { summary: { registered_devices: number; active_subscriptions: number; pending_payments: number; confirmed_payments: number }; devices: Device[]; subscriptions: Subscription[]; payments: Payment[] };
+type ImportResult = { slug: string; status: string; title?: string; creator?: string; licence?: string; error?: string };
+type QueuedWallpaper = { id:string; slug:string; title:string; description:string; category:string; location:string; source_url:string; preview_url:string; creator:string; credit:string; license_name:string; license_url:string; duration_seconds:number|null; width:number; height:number; mime:string; created_at:string };
 const money = (amount: number) => `TSh ${Number(amount || 0).toLocaleString("en-US")}`;
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
 
@@ -17,7 +19,13 @@ export default function SuperAdminDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments">("overview");
+  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");
+  const importing = false;
+  const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");
+  const [importResults, setImportResults] = useState<ImportResult[]>([]);
+  const [queuedWallpapers, setQueuedWallpapers] = useState<QueuedWallpaper[]>([]);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [reviewingSlug, setReviewingSlug] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
@@ -139,6 +147,56 @@ export default function SuperAdminDashboard() {
     }
   };
 
+  const loadImportQueue = async () => {
+    if (!supabase || queueLoading) return;
+    setQueueLoading(true);
+    setImportMessage("Inapakia video zilizokusanywa kwa ukaguzi...");
+    try {
+      const { data, error } = await supabase.functions.invoke("import-african-nature-wallpaper", { body: { action: "list" } });
+      if (error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(data.items ?? []);
+      setImportMessage(`Video ${data.total ?? 0} zinasubiri ukaguzi wako. Fungua kila video, iangalie, kisha kubali au kataa.`);
+    } catch (error) {
+      setImportMessage(`Imeshindikana kupakia foleni: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { setQueueLoading(false); }
+  };
+
+  const discoverWallpapers = async () => {
+    if (!supabase || queueLoading || importing) return;
+    setQueueLoading(true);
+    setImportResults([]);
+    setImportMessage("Inatafuta vyanzo vya video na kuthibitisha leseni kabla ya kuviweka kwenye foleni...");
+    try {
+      const { data, error } = await supabase.functions.invoke("import-african-nature-wallpaper", { body: { action: "discover" } });
+      if (error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(data.items ?? []);
+      setImportResults(data.results ?? []);
+      const accepted = (data.results ?? []).filter((x:ImportResult) => x.status === "queued_for_review").length;
+      const rejected = (data.results ?? []).filter((x:ImportResult) => x.status === "failed").length;
+      setImportMessage(`Utafutaji umekamilika: video ${accepted} zimeongezwa kwenye foleni; ${rejected} hazikupita ukaguzi wa leseni/ubora. Zilizopo: ${data.total ?? 0}.`);
+    } catch (error) {
+      setImportMessage(`Utafutaji umeshindwa: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { setQueueLoading(false); }
+  };
+
+  const decideWallpaper = async (slug:string, decision:"accept"|"reject") => {
+    if (!supabase || reviewingSlug) return;
+    const item=queuedWallpapers.find(x=>x.slug===slug);
+    const verb=decision==="accept"?"kuikubali na kuihifadhi kwenye Supabase kama draft":"kuikataa na kuiondoa kwenye foleni";
+    if (!window.confirm(`Una uhakika unataka ${verb}: ${item?.title ?? slug}?`)) return;
+    setReviewingSlug(slug);
+    setImportMessage(decision==="accept"?"Inapakua video na kuihifadhi kwenye Supabase Storage...":"Inaondoa video hii kwenye foleni ya ukaguzi...");
+    try {
+      const {data,error}=await supabase.functions.invoke("import-african-nature-wallpaper",{body:{action:decision,slug}});
+      if(error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(items=>items.filter(x=>x.slug!==slug));
+      setImportMessage(decision==="accept"?"Umekubali wallpaper. Imehifadhiwa Supabase kama draft ambayo bado inahitaji ukaguzi wa mwisho kabla ya kuchapishwa.":"Umeikataa wallpaper; imeondolewa kwenye foleni na haitahifadhiwa kwenye maktaba ya MAMU.");
+      await loadDashboard();
+    } catch(error) {
+      setImportMessage(`Kitendo hakikukamilika: ${error instanceof Error ? error.message : String(error)}. Kipengee kimeachwa kwenye foleni.`);
+    } finally { setReviewingSlug(null); }
+  };
+
   const review = async (paymentId: string, decision: "confirm" | "reject") => {
     if (!supabase || loading) return;
     const action = decision === "confirm" ? "thibitisha malipo haya" : "kataa malipo haya";
@@ -160,7 +218,7 @@ export default function SuperAdminDashboard() {
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
-    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><div className="super-admin-top-actions"><button onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Inapakia..." : "Refresh"}</button><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={15}/> {isInstalled ? "App imesakinishwa" : "Sakinisha App"}</button><button onClick={() => supabase?.auth.signOut()}>Toka</button></div></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
+    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
     <div className="super-admin-layout">
       {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
       <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
@@ -169,12 +227,13 @@ export default function SuperAdminDashboard() {
         <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setMessage("Orodha ya watumiaji na vifaa.");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
         <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setMessage("Mipango na subscriptions za MAMU.");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
         <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setMessage("Historia na uhakiki wa malipo.");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
+        <button className={tab === "import" ? "selected" : ""} onClick={() => {setTab("import");setMessage("Kagua video ulizopata kabla ya kuziingiza Supabase.");setSidebarOpen(false);void loadImportQueue()}}><Image size={18}/> <span>Import Wallpapers</span></button>
         <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>MANAGEMENT</span></div>
         <a href="/admin#wallpapers"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
         <a href="/admin#payments"><CreditCard size={18}/><span>Mipangilio ya malipo</span><ExternalLink size={13}/></a>
         <a href="/admin#editorial"><Settings size={18}/><span>Maudhui na muktadha</span><ExternalLink size={13}/></a>
-        <div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
+        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={isInstalled}><ShieldCheck size={17}/> <span>{isInstalled ? "App imesakinishwa" : "Sakinisha Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void supabase?.auth.signOut()}}><LogOut size={17}/> <span>Toka kwenye akaunti</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
       </aside>
       <div className="super-admin-content">
         <p className="super-admin-message" role="status">{message}</p>
@@ -189,6 +248,37 @@ export default function SuperAdminDashboard() {
         {tab === "devices" ? <section className="admin-card"><h2>Vifaa vilivyosajiliwa ({dashboard?.devices.length ?? 0})</h2><p>Orodha hii inategemea vifaa vilivyoripoti usajili kwa MAMU; si takwimu ya downloads za Play Store.</p>{dashboard?.devices.map((device, index) => <div className="admin-row" key={`${device.user_id}-${index}`}><div><b>{device.email ?? device.user_id}</b><small>{device.platform ?? "—"} · {device.app_version ?? "—"} · Trial: {date(device.trial_ends_at)} · Last seen: {date(device.last_seen_at)}</small></div></div>)}</section> : null}
         {tab === "subscriptions" ? <section className="admin-card"><h2>Subscriptions ({dashboard?.subscriptions.length ?? 0})</h2>{dashboard?.subscriptions.map(sub => <div className="admin-row" key={sub.id}><div><b>{sub.email ?? sub.user_id}</b><small>{sub.plan_code} · {money(sub.amount_tzs)} · {sub.status} · {date(sub.starts_at)} hadi {date(sub.ends_at)}</small></div></div>)}</section> : null}
         {tab === "payments" ? <section className="admin-card"><h2>Historia ya malipo ({dashboard?.payments.length ?? 0})</h2>{dashboard?.payments.map(payment => <div className="admin-row super-admin-payment" key={payment.id}><div><b>{money(payment.amount_tzs)} · {payment.status}</b><small>{payment.email ?? payment.user_id} · {payment.payer_phone ?? "Simu —"} · Ref: {payment.provider_reference ?? "—"} · {date(payment.submitted_at)}</small>{payment.review_note ? <small>Maelezo: {payment.review_note}</small> : null}</div>{payment.status === "pending" ? <div className="admin-actions"><button disabled={loading} onClick={() => void review(payment.id, "confirm")}>Thibitisha</button><button disabled={loading} onClick={() => void review(payment.id, "reject")}>Kataa</button></div> : null}</div>)}</section> : null}
+        {tab === "import" ? <section className="admin-card super-admin-import">
+          <span className="eyebrow">MAMU CONTENT INGESTION</span>
+          <h2>Import moving wallpapers</h2>
+          <p>Kusanya video kutoka vyanzo vya nje vyenye leseni. Zitaonekana hapa kwa preview ili uzitazame na uhakiki muda, ubora, eneo, mtayarishaji na leseni kabla ya kuamua.</p>
+          <p><b>Muhimu:</b> Ukibonyeza <b>Kubali na Hifadhi</b>, video itaingia Supabase kama draft. Ukibonyeza <b>Kataa na Futa</b>, itafutwa kwenye foleni na haitapakiwa Supabase. Hakuna wallpaper itakayochapishwa moja kwa moja.</p>
+          <div className="admin-stats super-admin-import-stats">
+            <article><small>VIDEO ZINAZOSUBIRI</small><strong>{queuedWallpapers.length}</strong></article>
+            <article><small>MATOKEO YA UTAFUTAJI</small><strong>{importResults.length}</strong></article>
+          </div>
+          <div className="super-admin-import-actions">
+            <button className="btn" disabled={queueLoading || importing || loading} onClick={() => void discoverWallpapers()}>{queueLoading ? "Inatafuta..." : "Tafuta video mpya"}</button>
+            <button className="btn btn-secondary" disabled={queueLoading || loading} onClick={() => void loadImportQueue()}>Refresh foleni</button>
+          </div>
+          <p className="admin-message" role="status" aria-live="polite">{importMessage}</p>
+          {queuedWallpapers.length ? <div className="super-admin-review-queue"><h3>Video za kukagua ({queuedWallpapers.length})</h3>
+            {queuedWallpapers.map(item => <article className="super-admin-review-card" key={item.id}>
+              <div className="super-admin-review-video"><video controls playsInline preload="metadata" src={item.preview_url} aria-label={item.title}>Kivinjari hiki hakiwezi kucheza video hii.</video></div>
+              <div className="super-admin-review-details">
+                <h3>{item.title}</h3><p>{item.description}</p>
+                <div className="super-admin-review-meta"><span>{item.location}</span><span>{item.duration_seconds ? `${Number(item.duration_seconds).toFixed(1)} sekunde` : "Muda haujulikani"}</span><span>{item.width} × {item.height}</span><span>{item.mime}</span></div>
+                <p><b>Mtayarishaji:</b> {item.creator}<br/><b>Leseni:</b> {item.license_name}<br/><b>Credit:</b> {item.credit}</p>
+                <a href={item.source_url} target="_blank" rel="noreferrer">Fungua chanzo na masharti ya leseni</a>
+                <div className="super-admin-review-actions">
+                  <button disabled={reviewingSlug!==null} onClick={() => void decideWallpaper(item.slug,"accept")}>{reviewingSlug===item.slug ? "Inashughulikia..." : "✓ Kubali na Hifadhi"}</button>
+                  <button disabled={reviewingSlug!==null} onClick={() => void decideWallpaper(item.slug,"reject")}>✕ Kataa na Futa</button>
+                </div>
+              </div>
+            </article>)}
+          </div> : <p>Foleni haina video kwa sasa. Bonyeza “Tafuta video mpya” kukusanya video zenye leseni zilizokaguliwa.</p>}
+          {importResults.length ? <div className="admin-list"><h3>Ripoti ya utafutaji</h3>{importResults.map((item,index)=><div className="admin-row" key={item.slug+index}><div><b>{item.title ?? item.slug}</b><small>{item.slug} · {item.creator ?? ""} · {item.licence ?? ""}</small>{item.error ? <small className="super-admin-import-error">{item.error}</small> : null}</div><span>{item.status}</span></div>)}</div> : null}
+        </section> : null}
         <footer className="super-admin-footer"><span>MAMU Control Center · Ulinzi wa server unathibitisha role ya Super Admin kwa kila ombi.</span><a href="/">Fungua MAMU</a></footer>
       </div>
     </div>
