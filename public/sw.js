@@ -1,13 +1,17 @@
-const CACHE_NAME = "mamu-shell-v2";
+const CACHE_NAME = "mamu-shell-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
+  "/super-admin.webmanifest",
   "/icons/mamu-icon.svg",
   "/icons/mamu-icon-180.png",
   "/icons/mamu-icon-192.png",
   "/icons/mamu-icon-512.png",
-  "/icons/mamu-icon-maskable-512.png"
+  "/icons/mamu-icon-maskable-512.png",
+  "/icons/mamu-super-admin.svg",
+  "/icons/mamu-super-admin-192.png",
+  "/icons/mamu-super-admin-512.png"
 ];
 
 self.addEventListener("install", (event) => {
