@@ -1,10 +1,8 @@
 name = "mamu"
 compatibility_date = "2026-12-29"
+preview_urls = true
+previews = {}
 
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
-
-# Required by Cloudflare's Git-integrated `wrangler preview` command.
-# Production assets and compatibility settings remain at the top level.
-[previews]
