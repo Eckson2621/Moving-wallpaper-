@@ -31,34 +31,49 @@ export default function SuperAdminDashboard() {
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const dashboardRequestInFlight = useRef(false);
+  const dashboardRequest = useRef<Promise<void> | null>(null);
   const authGeneration = useRef(0);
 
-  const loadDashboard = useCallback(async () => {
-    if (!supabase) { setMessage("Supabase haijaunganishwa."); return; }
-    if (dashboardRequestInFlight.current) return;
-    dashboardRequestInFlight.current = true;
+  const loadDashboard = useCallback((): Promise<void> => {
+    if (!supabase) { setMessage("Supabase haijaunganishwa."); return Promise.resolve(); }
+    // Both the auth listener and the login handler can request a refresh at once.
+    // Share the same request so neither caller accidentally skips or masks the result.
+    if (dashboardRequest.current) return dashboardRequest.current;
     const requestGeneration = authGeneration.current;
     setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("super-admin-dashboard", { body: {} });
-      if (requestGeneration !== authGeneration.current) return;
-      if (error || data?.error) {
-        setDashboard(null);
-        setMessage(data?.error === "super_admin_required" ? "Akaunti hii haina ruhusa ya Super Admin." : data?.error === "permanent_admin_identity_required" ? "Tumia akaunti ya kudumu ya msimamizi, si session ya mgeni." : `Imeshindikana kupakia dashboard: ${error?.message ?? data?.error ?? "hitilafu isiyojulikana"}`);
-      } else {
-        setDashboard(data as Dashboard);
-        setMessage("Uthibitisho wa Super Admin umekamilika. Takwimu zimepakiwa.");
+    const request = (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("super-admin-dashboard", { body: {} });
+        if (requestGeneration !== authGeneration.current) return;
+        if (error || data?.error) {
+          let detail = error?.message ?? data?.error ?? "hitilafu isiyojulikana";
+          const context = error && "context" in error ? error.context : null;
+          if (context instanceof Response) {
+            try {
+              const payload = await context.clone().json();
+              detail = payload?.error ?? payload?.message ?? detail;
+            } catch { /* Keep the original Functions error when the response is not JSON. */ }
+          }
+          setDashboard(null);
+          setMessage(data?.error === "super_admin_required" ? "Akaunti hii haina ruhusa ya Super Admin." : data?.error === "permanent_admin_identity_required" ? "Tumia akaunti ya kudumu ya msimamizi, si session ya mgeni." : `Imeshindikana kupakia dashboard: ${detail}`);
+        } else {
+          setDashboard(data as Dashboard);
+          setMessage("Uthibitisho wa Super Admin umekamilika. Takwimu zimepakiwa.");
+        }
+      } catch (error) {
+        if (requestGeneration === authGeneration.current) {
+          setDashboard(null);
+          setMessage(`Imeshindikana kupakia dashboard: ${error instanceof Error ? error.message : "tatizo la mtandao"}`);
+        }
+      } finally {
+        if (requestGeneration === authGeneration.current) setLoading(false);
       }
-    } catch (error) {
-      if (requestGeneration === authGeneration.current) {
-        setDashboard(null);
-        setMessage(`Imeshindikana kupakia dashboard: ${error instanceof Error ? error.message : "tatizo la mtandao"}`);
-      }
-    } finally {
-      dashboardRequestInFlight.current = false;
-      if (requestGeneration === authGeneration.current) setLoading(false);
-    }
+    })();
+    dashboardRequest.current = request;
+    void request.finally(() => {
+      if (dashboardRequest.current === request) dashboardRequest.current = null;
+    });
+    return request;
   }, []);
 
   useEffect(() => {
