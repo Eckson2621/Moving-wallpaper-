@@ -15,15 +15,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : Activity() {
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var webView: WebView
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
@@ -87,9 +80,6 @@ class MainActivity : Activity() {
             loadUrl(APP_URL)
         }
         setContentView(webView)
-        ioScope.launch {
-            try { MamuSupabase.startTrial(applicationContext) } catch (_: Exception) { }
-        }
     }
 
     @Deprecated("Deprecated in Android 13; retained for device compatibility")
@@ -126,30 +116,20 @@ class MainActivity : Activity() {
 
     inner class AndroidBridge {
         @JavascriptInterface
-        fun applyWallpaper(wallpaperId: String) {
-            if (wallpaperId.isBlank()) return
+        fun applyWallpaper(wallpaperId: String, motionUrl: String) {
+            if (wallpaperId.isBlank() || motionUrl.isBlank()) return
+            val uri = Uri.parse(motionUrl)
+            val validMotionUrl = uri.scheme == "https" &&
+                uri.host == SUPABASE_HOST &&
+                uri.path?.contains("/storage/v1/object/sign/mamu-motion/") == true
             runOnUiThread {
-                Toast.makeText(this@MainActivity, "Inaandaa live wallpaper...", Toast.LENGTH_SHORT).show()
-            }
-            ioScope.launch {
-                try {
-                    MamuSupabase.startTrial(applicationContext)
-                    val item = MamuSupabase.fetchPublishedWallpapers().firstOrNull { it.id == wallpaperId }
-                    val signedUrl = item?.let { MamuSupabase.signedMotionUrl(it, "unknown") }
-                    withContext(Dispatchers.Main) {
-                        if (item == null || signedUrl.isNullOrBlank()) {
-                            Toast.makeText(this@MainActivity, "Video haipatikani au ruhusa ya Pro inahitajika.", Toast.LENGTH_LONG).show()
-                        } else {
-                            MamuWallpaperService.setMotionUrl(applicationContext, signedUrl, item.id, "unknown")
-                            Toast.makeText(this@MainActivity, "Thibitisha MAMU kwenye Android Live Wallpaper Picker.", Toast.LENGTH_LONG).show()
-                            openWallpaperPicker()
-                        }
-                    }
-                } catch (_: Exception) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, "Imeshindikana kuandaa wallpaper. Jaribu tena.", Toast.LENGTH_LONG).show()
-                    }
+                if (!validMotionUrl) {
+                    Toast.makeText(this@MainActivity, "Kiungo cha video si salama au hakipo sahihi.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
                 }
+                MamuWallpaperService.setMotionUrl(applicationContext, motionUrl, wallpaperId, "unknown")
+                Toast.makeText(this@MainActivity, "Thibitisha MAMU kwenye Android Live Wallpaper Picker.", Toast.LENGTH_LONG).show()
+                openWallpaperPicker()
             }
         }
 
@@ -165,7 +145,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        ioScope.cancel()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.removeJavascriptInterface("MamuNative")
@@ -176,6 +155,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_LOCATION = 702
+        private const val SUPABASE_HOST = "atxnwuwdvpkatewpgzft.supabase.co"
         private const val APP_HOST = "mamu.eckson.workers.dev"
         private const val APP_URL = "https://mamu.eckson.workers.dev"
     }
