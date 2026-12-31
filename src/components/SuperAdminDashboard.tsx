@@ -28,7 +28,7 @@ export default function SuperAdminDashboard() {
   const [queueLoading, setQueueLoading] = useState(false);
   const [reviewingSlug, setReviewingSlug] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(() => window.__mamuInstallPrompt ?? null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [isInstalled, setIsInstalled] = useState(() => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
   const dashboardRequest = useRef<Promise<void> | null>(null);
@@ -82,11 +82,12 @@ export default function SuperAdminDashboard() {
     const previousManifest = manifest?.getAttribute("href") ?? null;
     if (manifest) manifest.href = "/super-admin.webmanifest";
     document.title = "MAMU Super Admin";
-    const onBeforeInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }); };
+    const onBeforeInstall = () => { if (window.__mamuInstallPrompt) setInstallPrompt(window.__mamuInstallPrompt); };
     const onInstalled = () => { setIsInstalled(true); setInstallPrompt(null); setInstallMessage("MAMU Super Admin imeongezwa kwenye kifaa hiki."); };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("mamu:beforeinstallprompt", onBeforeInstall);
+    onBeforeInstall();
     window.addEventListener("appinstalled", onInstalled);
-    return () => { window.removeEventListener("beforeinstallprompt", onBeforeInstall); window.removeEventListener("appinstalled", onInstalled); if (manifest && previousManifest) manifest.href = previousManifest; document.title = previousTitle; };
+    return () => { window.removeEventListener("mamu:beforeinstallprompt", onBeforeInstall); window.removeEventListener("appinstalled", onInstalled); if (manifest && previousManifest) manifest.href = previousManifest; document.title = previousTitle; };
   }, []);
 
   const installSuperAdmin = async () => {
