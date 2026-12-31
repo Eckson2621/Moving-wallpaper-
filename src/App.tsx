@@ -99,6 +99,10 @@ export default function App() {
     let active=true;
     let contextRefreshTimer:number|undefined;
     let hasTrialAccess=false;
+    const syncNativeSession=(accessToken:string|null)=>{
+      try{(window as Window & {MamuNative?:{setAccessToken:(token:string|null)=>void}}).MamuNative?.setAccessToken(accessToken)}catch{}
+    };
+    const {data:{subscription:authSubscription}}=client.auth.onAuthStateChange((_event,session)=>syncNativeSession(session?.access_token??null));
     (async()=>{
       const {data:{session:currentSession}}=await client.auth.getSession();
       let activeSession=currentSession;
@@ -109,6 +113,7 @@ export default function App() {
       }
       if(!active)return;
       if(activeSession){
+        syncNativeSession(activeSession.access_token);
         const {error:activityError}=await client.from("user_activity_events").insert({event_type:"app_open",metadata:{platform:"web",version:"0.2.0"}});
         if(activityError)console.warn("MAMU activity history:",activityError.message);
         try {
@@ -137,6 +142,7 @@ export default function App() {
           setTrialStatus(trialResult.data?.status ?? (trialResult.error ? "unavailable" : "unknown"));
         } catch { setTrialStatus("unavailable"); }
       } else {
+        syncNativeSession(null);
         setTrialStatus("unavailable");
       }
       const [c,w,t,v,s]=await Promise.all([
@@ -154,7 +160,7 @@ export default function App() {
       if(w.data){const freeIds=new Set(w.data.filter((item:Wallpaper)=>!item.is_premium).slice(0,30).map((item:Wallpaper)=>item.id));const allowed=hasProAccess?w.data:w.data.filter((item:Wallpaper)=>item.is_premium||freeIds.has(item.id));const cards=await Promise.all(allowed.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;if(!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,604800);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.poster_url??item.preview_url,motion,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await client.storage.from("mamu-motion").createSignedUrl(row.asset_path,604800);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=client.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
     })().catch(()=>{});
-    return()=>{active=false;if(contextRefreshTimer)window.clearInterval(contextRefreshTimer)};
+    return()=>{active=false;if(contextRefreshTimer)window.clearInterval(contextRefreshTimer);authSubscription.unsubscribe();syncNativeSession(null)};
   },[]);
   const refreshLocalWeather=useCallback(()=>{
     if(!navigator.geolocation)return;
