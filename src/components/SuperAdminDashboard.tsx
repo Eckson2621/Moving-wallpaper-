@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff } from "lucide-react";
+import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff, RefreshCw, LogOut } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
@@ -218,7 +218,7 @@ export default function SuperAdminDashboard() {
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
-    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><div className="super-admin-top-actions"><button onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Inapakia..." : "Refresh"}</button><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={15}/> {isInstalled ? "App imesakinishwa" : "Sakinisha App"}</button><button onClick={() => supabase?.auth.signOut()}>Toka</button></div></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
+    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
     <div className="super-admin-layout">
       {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
       <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
@@ -233,7 +233,7 @@ export default function SuperAdminDashboard() {
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
         <a href="/admin#payments"><CreditCard size={18}/><span>Mipangilio ya malipo</span><ExternalLink size={13}/></a>
         <a href="/admin#editorial"><Settings size={18}/><span>Maudhui na muktadha</span><ExternalLink size={13}/></a>
-        <div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
+        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={isInstalled}><ShieldCheck size={17}/> <span>{isInstalled ? "App imesakinishwa" : "Sakinisha Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void supabase?.auth.signOut()}}><LogOut size={17}/> <span>Toka kwenye akaunti</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
       </aside>
       <div className="super-admin-content">
         <p className="super-admin-message" role="status">{message}</p>
