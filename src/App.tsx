@@ -202,7 +202,7 @@ export default function App() {
         onLanguageChange={setLanguage}
         hasPremiumAccess={hasPremiumAccess}
         onPremium={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}
-        onLock={wall=>{setMode("manual");setLockedId(wall.id);if(supabase)void supabase.from("user_activity_events").insert({event_type:"wallpaper_locked",wallpaper_id:wall.id,category_slug:wall.cat,metadata:{platform:"web",mode:"manual"}}).then(({error})=>{if(error)console.warn("MAMU activity history:",error.message)})}}
+        onLock={wall=>{setMode("manual");setLockedId(wall.id);if(supabase)void supabase.from("user_activity_events").insert({event_type:"wallpaper_locked",wallpaper_id:wall.id,category_slug:wall.cat,metadata:{platform:(window as Window & {MamuNative?:unknown}).MamuNative?"android":"web",mode:"manual"}}).then(({error})=>{if(error)console.warn("MAMU activity history:",error.message)})}}
         onPreview={recordWallpaperPreview}
       />
       <section className="section" id="africa-context" aria-label="Maarifa ya Afrika kulingana na eneo">
