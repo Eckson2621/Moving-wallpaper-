@@ -104,6 +104,22 @@ Deno.serve(async req=>{
    const result=id?await db.from("wallpaper_sources").update(patch).eq("id",id).select("*").single():await db.from("wallpaper_sources").insert(patch).select("*").single();
    if(result.error)return reply({error:"source_update_failed",detail:result.error.message},500);const {error:wallpaperError}=await db.from("wallpapers").update({source_url:patch.source_url,license_name:patch.license_name,license_url:patch.license_url,creator_credit:patch.credit}).eq("id",wallpaperId);if(wallpaperError)return reply({error:"source_saved_wallpaper_metadata_sync_failed"},500);await audit("source_update","wallpaper_source",result.data.id,null,result.data);return reply({source:result.data});
   }
+  if(b.action==="roles_list"){
+   const {data,error}=await db.from("admin_roles").select("user_id,role,created_at").order("created_at");if(error)return reply({error:"roles_list_failed"},500);
+   const admins=[];for(const row of data??[]){const {data:u}=await db.auth.admin.getUserById(row.user_id);admins.push({...row,email:u.user?.email??null})}return reply({admins});
+  }
+  if(b.action==="role_update"){
+   const id=String(b.user_id??""),role=String(b.role??"");if(!id||!["super_admin","content_admin","finance_admin"].includes(role))return reply({error:"invalid_role"},400);
+   if(id===actor.id&&role!=="super_admin")return reply({error:"cannot_demote_self"},409);await getUser(id);
+   const {data:before}=await db.from("admin_roles").select("*").eq("user_id",id).maybeSingle();
+   if(before?.role==="super_admin"&&role!=="super_admin"){const {count}=await db.from("admin_roles").select("*",{count:"exact",head:true}).eq("role","super_admin");if((count??0)<=1)return reply({error:"cannot_remove_last_super_admin"},409)}
+   const {data,error}=await db.from("admin_roles").upsert({user_id:id,role},{onConflict:"user_id"}).select("*").single();if(error)return reply({error:"role_update_failed",detail:error.message},500);await audit("role_update","admin_role",id,before,data);return reply({role:data});
+  }
+  if(b.action==="role_revoke"){
+   const id=String(b.user_id??"");if(!id||id===actor.id)return reply({error:"cannot_revoke_self"},409);
+   const {data:before}=await db.from("admin_roles").select("*").eq("user_id",id).maybeSingle();if(before?.role==="super_admin"){const {count}=await db.from("admin_roles").select("*",{count:"exact",head:true}).eq("role","super_admin");if((count??0)<=1)return reply({error:"cannot_remove_last_super_admin"},409)}
+   const {error}=await db.from("admin_roles").delete().eq("user_id",id);if(error)return reply({error:"role_revoke_failed"},500);await audit("role_revoke","admin_role",id,before,null);return reply({status:"role_revoked"});
+  }
   if(b.action==="audit_list"){const {data,error}=await db.from("super_admin_audit_logs").select("*").order("created_at",{ascending:false}).limit(Math.max(10,Math.min(200,Number(b.limit)||100)));if(error)return reply({error:"audit_list_failed"},500);return reply({audit_logs:data??[]})}
   if(b.action==="system_health"){const names=["device_profiles","subscriptions","payment_records","wallpapers","wallpaper_import_queue","super_admin_audit_logs","account_restrictions"],counts:Record<string,number|null>={};for(const n of names){const {count,error}=await db.from(n).select("*",{count:"exact",head:true});counts[n]=error?null:count??0}const {data:buckets,error}=await db.storage.listBuckets();return reply({checked_at:new Date().toISOString(),database:"reachable",counts,storage_buckets:error?null:(buckets??[]).map(x=>x.name),backup_status:"not_configured"})}
   return reply({error:"unknown_action"},400);
