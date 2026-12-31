@@ -56,6 +56,8 @@ jobs:
   android-build:
     name: Build both Android applications
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -81,3 +83,49 @@ jobs:
           path: android/superadmin-app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Prepare easy-download APK filenames
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p release-assets
+          wallpaper_apk="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          admin_apk="$(find android/superadmin-app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n 1)"
+          test -n "$wallpaper_apk" && test -n "$admin_apk"
+          cp "$wallpaper_apk" release-assets/MAMU-Wallpaper.apk
+          cp "$admin_apk" release-assets/MAMU-Super-Admin.apk
+      - name: Move stable download tag to this main build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: 'tags/mamu-latest' });
+              await github.rest.git.deleteRef({ owner, repo, ref: 'tags/mamu-latest' });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            await github.rest.git.createRef({
+              owner,
+              repo,
+              ref: 'refs/tags/mamu-latest',
+              sha: context.sha
+            });
+      - name: Publish stable Android download page
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mamu-latest
+          name: MAMU – Latest Android Apps
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          generate_release_notes: true
+          body: |
+            Hizi ndizo APK za sasa zilizojengwa kutoka main.
+            - MAMU-Wallpaper.apk: programu kuu ya wallpapers.
+            - MAMU-Super-Admin.apk: programu ya usimamizi.
+            Ukurasa huu hubadilishwa kila build mpya ya main inapofanikiwa.
+          files: |
+            release-assets/MAMU-Wallpaper.apk
+            release-assets/MAMU-Super-Admin.apk
