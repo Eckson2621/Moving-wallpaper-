@@ -253,7 +253,7 @@ object MamuSupabase {
             setRequestProperty("Authorization", "Bearer ${token}")
             setRequestProperty("Content-Type", "application/json")
         }
-        signing.outputStream.use { it.write(JSONObject().put("expiresIn", 3600).toString().toByteArray()) }
+        signing.outputStream.use { it.write(JSONObject().put("expiresIn", 604800).toString().toByteArray()) }
         val status = signing.responseCode
         if (status !in 200..299) {
             signing.errorStream?.close()
