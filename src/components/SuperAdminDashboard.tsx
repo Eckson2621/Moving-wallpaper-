@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink } from "lucide-react";
+import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
@@ -13,6 +13,7 @@ export default function SuperAdminDashboard() {
   const [session, setSession] = useState<any>(null);
   const [email, setEmail] = useState("mwalimueckson2104@gmail.com");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
@@ -99,40 +100,63 @@ export default function SuperAdminDashboard() {
   }, [loadDashboard]);
 
   const signInWithPassword = async () => {
-    if (!supabase || !email.trim() || !password) return;
+    if (!supabase || !email.trim() || !password || loading) return;
     setLoading(true);
     setMessage("Inathibitisha email na password...");
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) {
-      setMessage(error.message === "Invalid login credentials" ? "Email au password si sahihi. Hakikisha unatumia password ya mtumiaji huyo wa Supabase Auth." : `Imeshindikana kuingia: ${error.message}`);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error) {
+        setMessage(error.message === "Invalid login credentials"
+          ? "Email au password si sahihi. Tumia password ya akaunti hii ya Supabase Auth."
+          : `Imeshindikana kuingia: ${error.message}`);
+        return;
+      }
+      if (!data.session || !data.user) {
+        setMessage("Uthibitishaji haukurudisha session. Jaribu tena au tumia kiungo salama cha email.");
+        return;
+      }
+      setPassword("");
+      setMessage("Umeingia. Inakagua ruhusa ya Super Admin...");
+      await loadDashboard();
+    } catch (error) {
+      setMessage(`Ombi la kuingia halikufika au halikukamilika: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
       setLoading(false);
-      return;
     }
-    setPassword("");
-    setMessage("Umeingia. Inakagua ruhusa ya Super Admin...");
-    setLoading(false);
   };
 
   const sendLink = async () => {
-    if (!supabase || !email.trim()) return;
+    if (!supabase || !email.trim() || loading) return;
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: false } });
-    setMessage(error ? error.message : "Kiungo salama kimetumwa ikiwa email hii imesajiliwa. Fungua email kwenye kifaa hiki.");
-    setLoading(false);
+    setMessage("Inatuma kiungo salama cha kuingia...");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: false } });
+      setMessage(error ? `Kiungo hakikutumwa: ${error.message}` : "Kiungo salama kimetumwa ikiwa email hii imesajiliwa. Fungua email kwenye kifaa hiki.");
+    } catch (error) {
+      setMessage(`Imeshindikana kutuma kiungo: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const review = async (paymentId: string, decision: "confirm" | "reject") => {
-    if (!supabase) return;
+    if (!supabase || loading) return;
     const action = decision === "confirm" ? "thibitisha malipo haya" : "kataa malipo haya";
     if (!window.confirm(`Una uhakika unataka ${action}?`)) return;
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("review-payment", { body: { payment_id: paymentId, decision } });
-    if (error || data?.error) setMessage(`Kitendo hakikukamilika: ${error?.message ?? data?.error ?? "hitilafu"}`);
-    else setMessage(decision === "confirm" ? "Malipo yamethibitishwa; subscription imeamilishwa." : "Malipo yamekataliwa.");
-    await loadDashboard();
+    try {
+      const { data, error } = await supabase.functions.invoke("review-payment", { body: { payment_id: paymentId, decision } });
+      if (error || data?.error) setMessage(`Kitendo hakikukamilika: ${error?.message ?? data?.error ?? "hitilafu"}`);
+      else setMessage(decision === "confirm" ? "Malipo yamethibitishwa; subscription imeamilishwa." : "Malipo yamekataliwa.");
+      await loadDashboard();
+    } catch (error) {
+      setMessage(`Ombi la malipo limeshindwa: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/> {isInstalled ? "App tayari imesakinishwa" : "Sakinisha Super Admin App"}</button>{installMessage ? <p className="admin-message" role="status">{installMessage}</p> : null}<label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="username" /></label><label>Password ya Supabase User<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Weka password ya akaunti yako" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia kwa Password"}</button><button type="button" className="btn btn-secondary" disabled={loading || !email.trim()} onClick={() => void sendLink()}>Au tuma kiungo salama kwa email</button><p className="admin-message" role="status">{message}</p><a href="/">Rudi MAMU</a></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/> {isInstalled ? "App tayari imesakinishwa" : "Sakinisha Super Admin App"}</button>{installMessage ? <p className="admin-message" role="status">{installMessage}</p> : null}<label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="username" /></label><label>Password ya Supabase User<input type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Weka password ya akaunti yako" autoComplete="current-password" /></label><button type="button" className="super-admin-show-password" aria-label={showPassword ? "Ficha password" : "Onyesha password"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}><span aria-hidden="true">{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</span>{showPassword ? "Ficha password" : "Onyesha password"}</button><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia kwa Password"}</button><button type="button" className="btn btn-secondary" disabled={loading || !email.trim()} onClick={() => void sendLink()}>Au tuma kiungo salama kwa email</button><p className="admin-message" role="status">{message}</p><a href="/">Rudi MAMU</a></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
@@ -141,15 +165,16 @@ export default function SuperAdminDashboard() {
       {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
       <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
         <div className="super-admin-sidebar-heading"><span>MAIN MENU</span><button aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}><X size={17}/></button></div>
-        <button className={tab === "overview" ? "selected" : ""} onClick={() => {setTab("overview");setSidebarOpen(false)}}><LayoutDashboard size={18}/> <span>Muhtasari</span></button>
-        <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
-        <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
-        <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
+        <button className={tab === "overview" ? "selected" : ""} onClick={() => {setTab("overview");setMessage("Muhtasari wa mfumo.");setSidebarOpen(false)}}><LayoutDashboard size={18}/> <span>Muhtasari</span></button>
+        <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setMessage("Orodha ya watumiaji na vifaa.");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
+        <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setMessage("Mipango na subscriptions za MAMU.");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
+        <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setMessage("Historia na uhakiki wa malipo.");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
         <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>MANAGEMENT</span></div>
-        <a href="/admin"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
-        <a href="/admin"><ShieldCheck size={18}/><span>Admins na ruhusa</span><ExternalLink size={13}/></a>
-        <a href="/admin"><Settings size={18}/><span>Mipangilio ya mfumo</span><ExternalLink size={13}/></a>
-        <div className="super-admin-sidebar-bottom"><span>SECURE ACCESS</span><small>Super Admin permissions are checked by the server.</small></div>
+        <a href="/admin#wallpapers"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
+        <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
+        <a href="/admin#payments"><CreditCard size={18}/><span>Mipangilio ya malipo</span><ExternalLink size={13}/></a>
+        <a href="/admin#editorial"><Settings size={18}/><span>Maudhui na muktadha</span><ExternalLink size={13}/></a>
+        <div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
       </aside>
       <div className="super-admin-content">
         <p className="super-admin-message" role="status">{message}</p>
