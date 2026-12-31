@@ -134,20 +134,6 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  const sendLink = async () => {
-    if (!supabase || !email.trim() || loading) return;
-    setLoading(true);
-    setMessage("Inatuma kiungo salama cha kuingia...");
-    try {
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/super-admin`, shouldCreateUser: false } });
-      setMessage(error ? `Kiungo hakikutumwa: ${error.message}` : "Kiungo salama kimetumwa ikiwa email hii imesajiliwa. Fungua email kwenye kifaa hiki.");
-    } catch (error) {
-      setMessage(`Imeshindikana kutuma kiungo: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const loadImportQueue = async () => {
     if (!supabase || queueLoading) return;
     setQueueLoading(true);
@@ -215,7 +201,7 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/> {isInstalled ? "App tayari imesakinishwa" : "Sakinisha Super Admin App"}</button>{installMessage ? <p className="admin-message" role="status">{installMessage}</p> : null}<label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="username" /></label><label>Password ya Supabase User<input type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Weka password ya akaunti yako" autoComplete="current-password" /></label><button type="button" className="super-admin-show-password" aria-label={showPassword ? "Ficha password" : "Onyesha password"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}><span aria-hidden="true">{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</span>{showPassword ? "Ficha password" : "Onyesha password"}</button><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia kwa Password"}</button><button type="button" className="btn btn-secondary" disabled={loading || !email.trim()} onClick={() => void sendLink()}>Au tuma kiungo salama kwa email</button><p className="admin-message" role="status">{message}</p><a href="/">Rudi MAMU</a></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><span className="eyebrow">PRIVATE CONTROL CENTER</span><h1>Super Admin</h1><p>Sehemu hii ni ya mwenye mamlaka ya juu pekee. Ingia kwa email iliyokwisha kupewa role ya <b>super_admin</b>. Kuwa na email pekee hakutoi ruhusa ya kuingia.</p><button type="button" className="super-admin-install" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/> {isInstalled ? "App tayari imesakinishwa" : "Sakinisha Super Admin App"}</button>{installMessage ? <p className="admin-message" role="status">{installMessage}</p> : null}<label>Email ya Super Admin<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="username" /></label><label>Password ya Supabase User<input type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Weka password ya akaunti yako" autoComplete="current-password" /></label><button type="button" className="super-admin-show-password" aria-label={showPassword ? "Ficha password" : "Onyesha password"} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}><span aria-hidden="true">{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</span>{showPassword ? "Ficha password" : "Onyesha password"}</button><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia kwa Password"}</button><p className="admin-message" role="status">{message}</p><a href="/">Rudi MAMU</a></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
