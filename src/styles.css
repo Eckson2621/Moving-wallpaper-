@@ -183,3 +183,6 @@
 .super-admin-review-actions button+button{border-color:rgba(255,130,130,.35);background:rgba(180,60,60,.12)}
 .super-admin-review-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:760px){.super-admin-review-card{grid-template-columns:1fr}.super-admin-review-video video{max-height:460px;aspect-ratio:16/9}.super-admin-import-actions>*{flex:1 1 180px}}
+
+.super-admin-sidebar>button.super-admin-sidebar-install{border-color:#d7adf544;background:#d7adf511;color:#f0d9ff}
+.super-admin-sidebar>button.super-admin-sidebar-install svg{color:#e4baff}
