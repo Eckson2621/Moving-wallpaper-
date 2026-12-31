@@ -199,19 +199,27 @@ object MamuSupabase {
         val rows = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
         connection.disconnect()
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        val daypart = when (hour) {
-            in 5..6 -> "sunrise"
-            in 7..10 -> "morning"
-            in 11..14 -> "noon"
-            in 15..18 -> "sunset"
+        // Keep native Smart Auto boundaries identical to src/lib/wallpaper-engine.ts.
+        val daypart = when {
+            hour < 6 -> "night"
+            hour < 8 -> "sunrise"
+            hour < 11 -> "morning"
+            hour < 16 -> "noon"
+            hour < 19 -> "sunset"
             else -> "night"
         }
         val zone = java.util.TimeZone.getDefault().id
         val region = when {
-            zone.contains("Dar_es_Salaam") || zone.contains("Nairobi") || zone.contains("Kampala") || zone.contains("Kigali") || zone.contains("Addis_Ababa") -> "east"
-            zone.contains("Lagos") || zone.contains("Accra") || zone.contains("Dakar") || zone.contains("Abidjan") -> "west"
-            zone.contains("Cairo") || zone.contains("Tunis") || zone.contains("Casablanca") || zone.contains("Algiers") -> "north"
-            zone.contains("Johannesburg") || zone.contains("Windhoek") || zone.contains("Gaborone") || zone.contains("Harare") -> "south"
+            zone.contains("Dar_es_Salaam") || zone.contains("Nairobi") || zone.contains("Kampala") ||
+                zone.contains("Kigali") || zone.contains("Bujumbura") || zone.contains("Addis_Ababa") ||
+                zone.contains("Mogadishu") || zone.contains("Djibouti") || zone.contains("Khartoum") -> "east"
+            zone.contains("Lagos") || zone.contains("Accra") || zone.contains("Dakar") ||
+                zone.contains("Abidjan") || zone.contains("Bamako") || zone.contains("Lome") ||
+                zone.contains("Niamey") || zone.contains("Conakry") -> "west"
+            zone.contains("Cairo") || zone.contains("Tunis") || zone.contains("Tripoli") ||
+                zone.contains("Algiers") || zone.contains("Casablanca") -> "north"
+            zone.contains("Johannesburg") || zone.contains("Windhoek") || zone.contains("Gaborone") ||
+                zone.contains("Maputo") || zone.contains("Harare") || zone.contains("Lusaka") -> "south"
             zone.startsWith("Africa/") -> "central"
             else -> null
         }
