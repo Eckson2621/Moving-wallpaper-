@@ -30,7 +30,7 @@ export default function SuperAdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(() => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
   const dashboardRequest = useRef<Promise<void> | null>(null);
   const authGeneration = useRef(0);
 
@@ -217,7 +217,7 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><button className="super-admin-install" type="button" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</button>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}<label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
