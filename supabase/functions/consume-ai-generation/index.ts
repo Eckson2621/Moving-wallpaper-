@@ -10,6 +10,9 @@ Deno.serve(async(req:Request)=>{
  const uc=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:auth}}});
  const {data:u,error}=await uc.auth.getUser();if(error||!u.user)return reply({error:"invalid_session"},401);
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:restriction,error:restrictionError}=await db.from("account_restrictions").select("is_suspended").eq("user_id",u.user.id).maybeSingle();
+ if(restrictionError)return reply({error:"account_status_check_failed"},500);
+ if(restriction?.is_suspended)return reply({error:"account_suspended"},403);
  const {data,error:quotaError}=await db.rpc("reserve_mamu_ai_generation",{p_user_id:u.user.id});
  if(quotaError)return reply({error:"quota_check_failed"},500);
  return reply(data);
