@@ -17,4 +17,12 @@ for (const [name, size] of outputs) {
     .toFile(fileURLToPath(new URL(`../public/icons/${name}`, import.meta.url)));
 }
 
-console.log("Generated MAMU PWA icons (180, 192, 512 and maskable 512).");
+const adminSvg = await readFile(new URL("../public/icons/mamu-super-admin.svg", import.meta.url));
+for (const [name, size] of [["mamu-super-admin-192.png", 192], ["mamu-super-admin-512.png", 512]]) {
+  await sharp(adminSvg, { density: 192 })
+    .resize(size, size, { fit: "contain", background: "#100d1c" })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toFile(fileURLToPath(new URL(`../public/icons/${name}`, import.meta.url)));
+}
+
+console.log("Generated MAMU and Super Admin PWA icons.");
