@@ -13,6 +13,9 @@ Deno.serve(async(req:Request)=>{
  let body:{payment_id?:string;decision?:string;review_note?:string};try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
  if(!body.payment_id||!["confirm","reject"].includes(body.decision??""))return reply({error:"payment_id_and_decision_required"},400);
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+  const { data: restriction, error: restrictionError } = await admin.from("account_restrictions").select("is_suspended").eq("user_id", u.user.id).maybeSingle();
+  if (restrictionError) return reply({ error: "account_status_check_failed" }, 500);
+  if (restriction?.is_suspended) return reply({ error: "account_suspended" }, 403);
  const {data:role}=await admin.from("admin_roles").select("role").eq("user_id",u.user.id).maybeSingle();
  if(!["super_admin","finance_admin"].includes(role?.role??""))return reply({error:"finance_admin_required"},403);
  const {data,error}=await admin.rpc("review_mamu_payment",{p_payment_id:body.payment_id,p_decision:body.decision,p_reviewer:u.user.id,p_review_note:(body.review_note??"Mobile money payment verified manually by Super Admin").slice(0,500)});
