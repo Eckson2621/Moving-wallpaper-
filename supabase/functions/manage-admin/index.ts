@@ -39,16 +39,22 @@ Deno.serve(async(req)=>{
  }
  if(!target)return reply({error:"user_not_found"},404);
  if(body.action==="grant"){
-  const {error}=await admin.from("admin_roles").upsert({user_id:target.id,role:body.role},{onConflict:"user_id"});
+  const {data:before}=await admin.from("admin_roles").select("*").eq("user_id",target.id).maybeSingle();
+  const {data:after,error}=await admin.from("admin_roles").upsert({user_id:target.id,role:body.role},{onConflict:"user_id"}).select("*").single();
   if(error)return reply({error:"role_grant_failed"},500);
+  const {error:auditError}=await admin.from("super_admin_audit_logs").insert({actor_user_id:user.id,actor_email:user.email??null,action:"admin_role_grant",target_type:"admin_role",target_id:target.id,before_data:before,after_data:after,metadata:{target_email:email}});
+  if(auditError)console.error("admin role audit failed",auditError.message);
   return reply({status:"role_granted",email,role:body.role});
  }
- const {data:targetRole}=await admin.from("admin_roles").select("role").eq("user_id",target.id).maybeSingle();
+ if(target.id===user.id)return reply({error:"cannot_revoke_self"},409);
+ const {data:targetRole}=await admin.from("admin_roles").select("*").eq("user_id",target.id).maybeSingle();
  if(targetRole?.role==="super_admin"){
   const {count}=await admin.from("admin_roles").select("user_id",{count:"exact",head:true}).eq("role","super_admin");
   if((count??0)<=1)return reply({error:"cannot_remove_last_super_admin"},409);
  }
  const {error}=await admin.from("admin_roles").delete().eq("user_id",target.id);
  if(error)return reply({error:"role_revoke_failed"},500);
+ const {error:auditError}=await admin.from("super_admin_audit_logs").insert({actor_user_id:user.id,actor_email:user.email??null,action:"admin_role_revoke",target_type:"admin_role",target_id:target.id,before_data:targetRole,after_data:null,metadata:{target_email:email}});
+ if(auditError)console.error("admin role audit failed",auditError.message);
  return reply({status:"role_revoked",email});
 });

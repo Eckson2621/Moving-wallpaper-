@@ -10,13 +10,26 @@ MAMU is an Android-first moving-wallpaper product with a web discovery preview. 
 - Free / Pro / Pro Lifetime subscriptions: Free TSh 0; Pro Monthly TSh 3,500; Pro Yearly TSh 25,000; Pro Lifetime one-time TSh 65,000. Pro has a 14-day trial when selected.
 - Customers browse without an email/password gate. Admin access is separate and role-protected.
 
+## Live Call Screen feed (new interface)
+
+- The customer Home experience is a single mixed For You feed. It has six filters: All, Live, Trending, Love, AI and Car. It does not display the old long list of named collections on the wallpaper cards.
+- Wallpaper cards use a two-column vertical video grid, muted autoplay/loop, a LIVE badge only when a real motion URL is available, and red Skip / green Select actions.
+- Selecting a card opens a full-screen call preview with Call Screen, Buttons, Ringtone and Numpad tabs, suggested wallpapers, Save and Preview Effects controls, and a Call Ended demo screen.
+- The app language switch is EN / SW and is persisted on the device. The current Swahili labels follow the translations supplied so far; Ringtone and Numpad remain unchanged because their exact Swahili translations were not supplied.
+- The Trending filter currently uses explicit editorial trending/popular tags. It is not yet a measured ranking from real engagement analytics. AI and Car filters use approved metadata/tags and matching vehicle terms.
+- Original video prompts and production requirements are documented in docs/MAMU_LIVE_VIDEO_ASSET_BRIEFS.md. The 12 finished video files have not yet been generated or uploaded; cards without a real MP4 show MOTION NEEDED and must not be advertised as LIVE.
+
+### Important Android call-screen boundary
+
+The Android APK now loads the same MAMU web feed in a hardened WebView and exposes a narrow native bridge for the Save action to prepare the selected video and open Android Live Wallpaper Picker. The native WallpaperService remains responsible for looping the selected video as a home-screen live wallpaper. It does not yet declare an Android InCallService or implement the system Telecom call UI. The new in-app call preview is therefore a design/interaction preview, not a real incoming/outgoing phone call screen. Reliable system call-screen rendering requires a separate native Android Telecom integration, user consent for the required call-app role/permissions, and physical-device testing. Do not announce real incoming/outgoing call wallpaper support until that work is implemented and verified on Android devices.
+
 ## Current implementation
 - Database catalog includes 22 wallpaper categories, 5 African regions, 55 African countries, wallpaper records, time/weather/region motion variants, editorial history/culture records, device trial profiles, subscriptions, payment records and admin roles. RLS is enabled on the public tables.
 - Supabase Edge Functions: `start-trial`, `track-device`, `manage-admin`, `submit-payment`, `review-payment`, `super-admin-dashboard`, and `consume-ai-generation`.
 - MAMU Studio supports motion-video uploads, category/region/country tagging, sourced historical/cultural editorial details, motion-variant scheduling, role management, manual payment settings and payment review.
 - Storage uses a private `mamu-motion` bucket and public `mamu-posters` bucket. Video upload limit is 50 MB; poster limit is 5 MB.
 - Browser preview uses actual looping video when an asset exists and animated scene layers while content is being populated.
-- Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and 45-minute signed-URL refresh. It also has a continuously animated fallback with moving clouds, light, stars and water.
+- Android has a native `WallpaperService` engine, anonymous trial session, published catalogue, private signed-video selection, system wallpaper picker and daily signed-URL refresh (refreshed immediately when the live wallpaper becomes visible). It also has a continuously animated fallback with moving clouds, light, stars and water.
 
 ## Membership and payment rules
 - Free: TSh 0 monthly / TSh 0 yearly; up to 30 standard wallpapers, 3 AI-generation quota reservations per UTC day, and ad placements.

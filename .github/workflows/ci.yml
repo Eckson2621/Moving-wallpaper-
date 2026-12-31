@@ -7,8 +7,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Do not cancel validation runs when several commits reach main quickly.
-# Every main revision should retain a visible validation result.
 permissions:
   contents: read
 
@@ -29,30 +27,23 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, existsSync } from 'node:fs';
-          const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
-          const required = ['192x192', '512x512'];
-          for (const size of required) {
-            if (!manifest.icons.some(icon => icon.sizes === size && icon.type === 'image/png')) {
-              throw new Error(`Missing PNG PWA icon: ${size}`);
+          for (const file of ['manifest.webmanifest', 'super-admin.webmanifest']) {
+            const manifest = JSON.parse(readFileSync(`dist/${file}`, 'utf8'));
+            for (const size of ['192x192', '512x512']) {
+              if (!manifest.icons.some(icon => icon.sizes === size && icon.type === 'image/png')) {
+                throw new Error(`Missing PNG PWA icon: ${file} ${size}`);
+              }
+            }
+            for (const icon of manifest.icons) {
+              if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing PWA icon file: ${icon.src}`);
             }
           }
-          for (const icon of manifest.icons) {
-            if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing PWA icon file: ${icon.src}`);
+          const admin = JSON.parse(readFileSync('dist/super-admin.webmanifest', 'utf8'));
+          if (admin.id !== '/super-admin-app' || admin.start_url !== '/super-admin') {
+            throw new Error('Super Admin manifest identity/launch route mismatch');
           }
-          const adminManifest = JSON.parse(readFileSync('dist/super-admin.webmanifest', 'utf8'));
-          if (adminManifest.id !== '/super-admin-app' || adminManifest.start_url !== '/super-admin') {
-            throw new Error('Super Admin manifest must have its own app identity and launch route');
-          }
-          for (const size of ['192x192', '512x512']) {
-            if (!adminManifest.icons.some(icon => icon.sizes === size && icon.type === 'image/png')) {
-              throw new Error(`Missing Super Admin PNG icon: ${size}`);
-            }
-          }
-          for (const icon of adminManifest.icons) {
-            if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing Super Admin icon file: ${icon.src}`);
-          }
-          if (!existsSync('dist/sw.js')) throw new Error('Service worker was not copied to dist');
-          console.log('MAMU and Super Admin manifests, PNG icons and service worker verified.');
+          if (!existsSync('dist/sw.js')) throw new Error('Service worker missing from production build');
+          console.log('Both PWA manifests, PNG icons and service worker verified.');
           NODE
       - name: Upload web production bundle
         uses: actions/upload-artifact@v4
@@ -63,7 +54,7 @@ jobs:
           retention-days: 14
 
   android-build:
-    name: Android live wallpaper build
+    name: Build both Android applications
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -74,12 +65,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.14.4
-      - name: Assemble Android debug APK
-        run: gradle -p android assembleDebug
-      - name: Upload Android debug APK
+      - name: Assemble both debug APKs
+        run: gradle -p android :app:assembleDebug :superadmin-app:assembleDebug
+      - name: Upload MAMU wallpaper APK
         uses: actions/upload-artifact@v4
         with:
-          name: mamu-android-debug-apk
+          name: mamu-wallpaper-android-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload MAMU Super Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mamu-super-admin-android-debug-apk
+          path: android/superadmin-app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

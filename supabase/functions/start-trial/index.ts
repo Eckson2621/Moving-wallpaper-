@@ -14,6 +14,9 @@ Deno.serve(async(req:Request)=>{
  if(!["android","ios","web"].includes(body.platform??""))return reply({error:"invalid_platform"},400);
  const token=typeof body.device_token==="string"?body.device_token.trim():"";if(token.length<16||token.length>256)return reply({error:"valid_device_token_required"},400);
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:restriction,error:restrictionError}=await db.from("account_restrictions").select("is_suspended").eq("user_id",u.user.id).maybeSingle();
+ if(restrictionError)return reply({error:"account_status_check_failed"},500);
+ if(restriction?.is_suspended)return reply({error:"account_suspended"},403);
  const userId=u.user.id,deviceHash=await sha256("mamu-v1:"+body.platform+":"+token);
  const {data:existing}=await db.from("device_profiles").select("user_id,trial_started_at,trial_ends_at,platform").eq("user_id",userId).maybeSingle();
  if(existing?.trial_started_at){
@@ -24,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  const {data:used}=await db.from("device_profiles").select("user_id,trial_ends_at").eq("device_hash",deviceHash).maybeSingle();
  if(used&&used.user_id!==userId)return reply({status:"trial_already_used_on_device",trial_ends_at:used.trial_ends_at,new_trial:false},409);
  const {data:cfg}=await db.from("app_settings").select("value").eq("key","trial_days").maybeSingle();
- const days=Number(cfg?.value??7),trialDays=Number.isFinite(days)&&days>=1&&days<=14?days:7;
+ const days=Number(cfg?.value??7),trialDays=Number.isFinite(days)&&days>=1&&days<=365?days:7;
  const start=new Date(),end=new Date(start.getTime()+trialDays*86400000);
  const row={user_id:userId,device_hash:deviceHash,platform:body.platform,app_version:(body.app_version??"").slice(0,32),trial_started_at:start.toISOString(),trial_ends_at:end.toISOString(),trial_plan:"pro",trial_consumed_at:start.toISOString(),last_seen_at:start.toISOString()};
  const result=existing

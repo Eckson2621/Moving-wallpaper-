@@ -1,0 +1,10 @@
+drop trigger if exists audit_wallpapers_changes on public.wallpapers;
+create trigger audit_wallpapers_changes after insert or update or delete on public.wallpapers for each row execute function public.capture_super_admin_audit();
+drop trigger if exists audit_wallpaper_categories_changes on public.wallpaper_categories;
+create trigger audit_wallpaper_categories_changes after insert or update or delete on public.wallpaper_categories for each row execute function public.capture_super_admin_audit();
+drop trigger if exists audit_wallpaper_motion_variants_changes on public.wallpaper_motion_variants;
+create trigger audit_wallpaper_motion_variants_changes after insert or update or delete on public.wallpaper_motion_variants for each row execute function public.capture_super_admin_audit();
+drop trigger if exists audit_wallpaper_editorial_changes on public.wallpaper_editorial;
+create trigger audit_wallpaper_editorial_changes after insert or update or delete on public.wallpaper_editorial for each row execute function public.capture_super_admin_audit();
+drop trigger if exists audit_wallpaper_import_queue_changes on public.wallpaper_import_queue;
+create trigger audit_wallpaper_import_queue_changes after insert or update or delete on public.wallpaper_import_queue for each row execute function public.capture_super_admin_audit();

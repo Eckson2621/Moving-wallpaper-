@@ -32,6 +32,17 @@ data class WallpaperItem(
 object MamuSupabase {
     private const val PROJECT_URL = BuildConfig.SUPABASE_URL
     private const val PUBLISHABLE_KEY = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+    @Volatile private var externalAccessToken: String? = null
+
+    fun setExternalAccessToken(token: String?) {
+        externalAccessToken = token?.takeIf { it.isNotBlank() && it.length <= 8192 }
+    }
+
+    private suspend fun accessToken(): String? {
+        val supplied = externalAccessToken
+        if (!supplied.isNullOrBlank()) return supplied
+        return client.auth.currentSessionOrNull()?.accessToken
+    }
 
     val client by lazy {
         createSupabaseClient(
@@ -75,7 +86,7 @@ object MamuSupabase {
     }
 
     suspend fun fetchCategories(): Map<String, String> {
-        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+        val accessToken = accessToken()
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_categories?select=id,name,slug&is_active=eq.true&order=sort_order.asc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -94,7 +105,7 @@ object MamuSupabase {
     }
 
     private suspend fun hasProAccess(): Boolean {
-        val token = client.auth.currentSessionOrNull()?.accessToken ?: return false
+        val token = accessToken() ?: return false
         fun isFuture(value: String?): Boolean {
             if (value.isNullOrBlank()) return false
             return try { Instant.parse(value).isAfter(Instant.now()) } catch (_: Exception) { false }
@@ -137,7 +148,7 @@ object MamuSupabase {
     }
 
     suspend fun fetchPublishedWallpapers(): List<WallpaperItem> {
-        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
+        val token = accessToken() ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpapers?select=id,title,description,asset_path,motion_url,is_premium,category_id&is_published=eq.true&order=is_premium.asc,sort_order.asc&limit=60")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -175,7 +186,7 @@ object MamuSupabase {
     }
 
     private suspend fun bestVariantUrl(wallpaperId: String, weatherCondition: String): String? {
-        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
+        val token = accessToken() ?: PUBLISHABLE_KEY
         val endpoint = URL("$PROJECT_URL/rest/v1/wallpaper_motion_variants?select=asset_path,time_windows,weather_conditions,region_codes,priority&wallpaper_id=eq.$wallpaperId&is_active=eq.true&order=priority.desc")
         val connection = (endpoint.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -230,7 +241,7 @@ object MamuSupabase {
     }
 
     private suspend fun signMotionPath(path: String): String? {
-        val token = client.auth.currentSessionOrNull()?.accessToken ?: PUBLISHABLE_KEY
+        val token = accessToken() ?: PUBLISHABLE_KEY
         val encodedPath = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8") }
         val signingUrl = URL("$PROJECT_URL/storage/v1/object/sign/mamu-motion/$encodedPath")
         val signing = (signingUrl.openConnection() as HttpURLConnection).apply {
@@ -242,7 +253,7 @@ object MamuSupabase {
             setRequestProperty("Authorization", "Bearer ${token}")
             setRequestProperty("Content-Type", "application/json")
         }
-        signing.outputStream.use { it.write(JSONObject().put("expiresIn", 3600).toString().toByteArray()) }
+        signing.outputStream.use { it.write(JSONObject().put("expiresIn", 604800).toString().toByteArray()) }
         val status = signing.responseCode
         if (status !in 200..299) {
             signing.errorStream?.close()

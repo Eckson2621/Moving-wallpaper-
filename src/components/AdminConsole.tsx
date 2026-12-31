@@ -28,7 +28,7 @@ export default function AdminConsole(){
    const {data:listData}=await supabase.functions.invoke("manage-admin",{body:{action:"list"}});
    if(listData?.admins)setAdmins(listData.admins);
   }
-  if(currentRole==="super_admin"){
+  if(["super_admin","finance_admin"].includes(currentRole)){
    const {data:pending}=await supabase.from("payment_records").select("id,amount_tzs,payer_phone,provider_reference,submitted_at,subscription_id,subscriptions(plan_code)").eq("status","pending").order("submitted_at",{ascending:true});
    if(pending)setPayments(pending as Payment[]);
   }

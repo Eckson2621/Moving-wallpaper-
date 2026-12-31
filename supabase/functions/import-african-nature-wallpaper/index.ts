@@ -449,6 +449,9 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user || userData.user.is_anonymous) return reply({ error: "permanent_admin_identity_required" }, 401);
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: restriction, error: restrictionError } = await db.from("account_restrictions").select("is_suspended").eq("user_id", userData.user.id).maybeSingle();
+  if (restrictionError) return reply({ error: "account_status_check_failed" }, 500);
+  if (restriction?.is_suspended) return reply({ error: "account_suspended" }, 403);
   const { data: role, error: roleError } = await db.from("admin_roles").select("role")
     .eq("user_id", userData.user.id).maybeSingle();
   if (roleError || !["super_admin", "content_admin"].includes(role?.role ?? "")) {
