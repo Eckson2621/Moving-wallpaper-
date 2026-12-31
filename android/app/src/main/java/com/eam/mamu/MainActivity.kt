@@ -116,6 +116,11 @@ class MainActivity : Activity() {
 
     inner class AndroidBridge {
         @JavascriptInterface
+        fun setAccessToken(accessToken: String?) {
+            MamuSupabase.setExternalAccessToken(accessToken)
+        }
+
+        @JavascriptInterface
         fun applyWallpaper(wallpaperId: String, motionUrl: String) {
             if (wallpaperId.isBlank() || motionUrl.isBlank()) return
             val uri = Uri.parse(motionUrl)
