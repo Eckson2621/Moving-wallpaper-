@@ -34,9 +34,12 @@ Deno.serve(async req=>{
    const id=String(b.user_id??"");if(!id||id===actor.id)return reply({error:"invalid_target_user"},400);const u=await getUser(id);
    const {data:targetRole}=await db.from("admin_roles").select("role").eq("user_id",id).maybeSingle();if(targetRole?.role==="super_admin")return reply({error:"cannot_suspend_super_admin"},409);
    const suspended=b.action==="user_suspend",app_metadata={...(u.app_metadata??{}),mamu_suspended:suspended};
+   const {error:restrictionError}=await db.from("account_restrictions").upsert({user_id:id,is_suspended:suspended,reason:suspended?"Suspended by Super Admin":null,updated_by:actor.id,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   if(restrictionError)return reply({error:"account_restriction_update_failed"},500);
    const {error}=await db.auth.admin.updateUserById(id,{app_metadata,ban_duration:suspended?"876000h":"none"});
-   if(error)return reply({error:"user_status_update_failed"},500);
-   await audit(b.action,"auth_user",id,{suspended:!suspended},{suspended});return reply({status:b.action,suspended});
+   if(error){await db.from("account_restrictions").upsert({user_id:id,is_suspended:!suspended,updated_by:actor.id,updated_at:new Date().toISOString()},{onConflict:"user_id"});return reply({error:"user_status_update_failed"},500)}
+   let sessionsRevoked=0;if(suspended){const {data:revoked,error:revokeError}=await db.rpc("revoke_user_sessions",{p_user_id:id});if(revokeError)return reply({error:"sessions_revoke_failed",detail:revokeError.message},500);sessionsRevoked=Number(revoked??0)}
+   await audit(b.action,"auth_user",id,{suspended:!suspended},{suspended},{sessions_revoked:sessionsRevoked});return reply({status:b.action,suspended,sessions_revoked:sessionsRevoked});
   }
   if(["user_delete_preview","user_delete"].includes(b.action)){
    const id=String(b.user_id??"");if(!id||id===actor.id)return reply({error:"cannot_delete_current_admin"},409);const u=await getUser(id);
