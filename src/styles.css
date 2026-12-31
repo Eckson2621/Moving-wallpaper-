@@ -121,3 +121,14 @@
 .super-admin-login>.super-admin-install{margin:8px 0 12px}
 .super-admin-top{flex-wrap:wrap}
 @media(max-width:650px){.super-admin-top-actions{width:100%;justify-content:flex-start}.super-admin-top-actions .super-admin-install{flex:1}}
+
+
+/* Super Admin interaction feedback and anchor destinations */
+.super-admin-login .super-admin-show-password{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:9px;margin:-8px 0 14px;font-size:11px;color:var(--muted)}
+.super-admin-login .super-admin-show-password input{width:16px;height:16px;margin:0;accent-color:#c99be8}
+.super-admin-sidebar>button,.super-admin-sidebar>a,.super-admin-top button,.super-admin-login button{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+.super-admin-sidebar>button:focus-visible,.super-admin-sidebar>a:focus-visible,.super-admin-top button:focus-visible,.super-admin-login button:focus-visible{outline:2px solid #d7adf5;outline-offset:3px}
+.super-admin-sidebar>button:active,.super-admin-sidebar>a:active,.super-admin-top button:active,.super-admin-login button:active{transform:translateY(1px)}
+.admin-anchor-section{scroll-margin-top:24px}
+.super-admin-sidebar>button{cursor:pointer}
+.super-admin-sidebar>button:disabled,.super-admin-top button:disabled,.super-admin-login button:disabled{opacity:.55;cursor:wait}
