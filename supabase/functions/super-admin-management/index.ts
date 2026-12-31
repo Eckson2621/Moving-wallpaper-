@@ -44,9 +44,10 @@ Deno.serve(async req=>{
   if(["user_delete_preview","user_delete"].includes(b.action)){
    const id=String(b.user_id??"");if(!id||id===actor.id)return reply({error:"cannot_delete_current_admin"},409);const u=await getUser(id);
    const [d,s,p,g,h]=await Promise.all([db.from("device_profiles").select("*",{count:"exact",head:true}).eq("user_id",id),db.from("subscriptions").select("*",{count:"exact",head:true}).eq("user_id",id),db.from("payment_records").select("*",{count:"exact",head:true}).eq("user_id",id),db.from("ai_generation_usage").select("*",{count:"exact",head:true}).eq("user_id",id),db.from("user_activity_events").select("*",{count:"exact",head:true}).eq("user_id",id)]);
-   const preview={user_id:id,email:u.email,device_profiles:d.count??0,subscriptions:s.count??0,payments:p.count??0,ai_usage_days:g.count??0,activity_events:h.count??0};
+   const {data:storageCount,error:storageError}=await db.rpc("count_user_storage_objects",{p_user_id:id});if(storageError)return reply({error:"storage_preflight_failed"},500);const preview={user_id:id,email:u.email,device_profiles:d.count??0,subscriptions:s.count??0,payments:p.count??0,ai_usage_days:g.count??0,activity_events:h.count??0,storage_objects:Number(storageCount??0)};
    if(b.action==="user_delete_preview")return reply({preview,requires_confirmation:true});
    if(b.confirm!==true)return reply({error:"explicit_confirmation_required"},400);
+   if(preview.storage_objects>0)return reply({error:"user_owns_storage_objects_transfer_before_delete",detail:"Account data remains intact. Transfer or remove the user-owned Storage objects first.",storage_objects:preview.storage_objects},409);
    const {data:role}=await db.from("admin_roles").select("role").eq("user_id",id).maybeSingle();
    if(role?.role==="super_admin"){const {count}=await db.from("admin_roles").select("*",{count:"exact",head:true}).eq("role","super_admin");if((count??0)<=1)return reply({error:"cannot_delete_last_super_admin"},409)}
    const {error}=await db.auth.admin.deleteUser(id,false);if(error)return reply({error:"auth_user_delete_failed",detail:error.message+" No account tables were deleted. If this user owns Storage files, transfer or remove those objects first."},409);
