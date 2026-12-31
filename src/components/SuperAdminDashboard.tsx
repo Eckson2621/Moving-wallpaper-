@@ -6,6 +6,7 @@ type Device = { user_id: string; email: string | null; platform: string | null; 
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
 type Payment = { id: string; user_id: string; email: string | null; subscription_id: string; amount_tzs: number; currency: string; provider: string; provider_reference: string | null; payer_phone: string | null; status: string; submitted_at: string; reviewed_at: string | null; review_note: string | null };
 type Dashboard = { summary: { registered_devices: number; active_subscriptions: number; pending_payments: number; confirmed_payments: number }; devices: Device[]; subscriptions: Subscription[]; payments: Payment[] };\ntype ImportResult = { slug: string; status: string; title?: string; creator?: string; licence?: string; error?: string };
+type QueuedWallpaper = { id:string; slug:string; title:string; description:string; category:string; location:string; source_url:string; preview_url:string; creator:string; credit:string; license_name:string; license_url:string; duration_seconds:number|null; width:number; height:number; mime:string; created_at:string };
 const money = (amount: number) => `TSh ${Number(amount || 0).toLocaleString("en-US")}`;
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
 
@@ -17,7 +18,10 @@ export default function SuperAdminDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");\n  const [importing, setImporting] = useState(false);\n  const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");\n  const [importResults, setImportResults] = useState<ImportResult[]>([]);\n  const [importCounts, setImportCounts] = useState({ imported: 0, already: 0, failed: 0, total: 0 });
+  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");\n  const [importing, setImporting] = useState(false);\n  const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");\n  const [importResults, setImportResults] = useState<ImportResult[]>([]);
+  const [queuedWallpapers, setQueuedWallpapers] = useState<QueuedWallpaper[]>([]);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [reviewingSlug, setReviewingSlug] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
@@ -139,40 +143,54 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  const importWallpapers = async () => {
-    if (!supabase || importing) return;
-    setImporting(true);
-    setImportResults([]);
-    setImportCounts({ imported: 0, already: 0, failed: 0, total: 0 });
-    setImportMessage("Inaandaa kuingiza video zenye leseni zilizokaguliwa. Kila video itahifadhiwa kama draft.");
-    let startIndex = 0;
-    let imported = 0;
-    let already = 0;
-    let failed = 0;
-    let total = 0;
-    const collected: ImportResult[] = [];
+  const loadImportQueue = async () => {
+    if (!supabase || queueLoading) return;
+    setQueueLoading(true);
+    setImportMessage("Inapakia video zilizokusanywa kwa ukaguzi...");
     try {
-      do {
-        setImportMessage(`Inaingiza kundi ${Math.floor(startIndex / 3) + 1}; ${startIndex} / ${total || "?"}...`);
-        const { data, error } = await supabase.functions.invoke("import-african-nature-wallpaper", { body: { start_index: startIndex } });
-        if (error) throw error;
-        if (!data || typeof data.next_index !== "number" || !Array.isArray(data.results)) throw new Error("Jibu la huduma ya import halijakamilika.");
-        imported += Number(data.imported ?? 0);
-        already += Number(data.already_present ?? 0);
-        failed += Number(data.failed ?? 0);
-        total = Number(data.total ?? 0);
-        collected.push(...data.results);
-        setImportResults([...collected]);
-        setImportCounts({ imported, already, failed, total });
-        startIndex = data.next_index;
-      } while (startIndex < total);
-      setImportMessage(`Import imekamilika: ${imported} mpya, ${already} tayari zipo, ${failed} zimeshindwa. Video mpya zimehifadhiwa kama drafts; hakuna iliyochapishwa moja kwa moja.`);
-      await loadDashboard();
+      const { data, error } = await supabase.functions.invoke("import-african-nature-wallpaper", { body: { action: "list" } });
+      if (error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(data.items ?? []);
+      setImportMessage(`Video ${data.total ?? 0} zinasubiri ukaguzi wako. Fungua kila video, iangalie, kisha kubali au kataa.`);
     } catch (error) {
-      setImportMessage(`Import imesimama: ${error instanceof Error ? error.message : String(error)}. Unaweza kujaribu tena; video zilizokwishaingizwa zitarukwa.`);
-    } finally {
-      setImporting(false);
-    }
+      setImportMessage(`Imeshindikana kupakia foleni: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { setQueueLoading(false); }
+  };
+
+  const discoverWallpapers = async () => {
+    if (!supabase || queueLoading || importing) return;
+    setQueueLoading(true);
+    setImportResults([]);
+    setImportMessage("Inatafuta vyanzo vya video na kuthibitisha leseni kabla ya kuviweka kwenye foleni...");
+    try {
+      const { data, error } = await supabase.functions.invoke("import-african-nature-wallpaper", { body: { action: "discover" } });
+      if (error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(data.items ?? []);
+      setImportResults(data.results ?? []);
+      const accepted = (data.results ?? []).filter((x:ImportResult) => x.status === "queued_for_review").length;
+      const rejected = (data.results ?? []).filter((x:ImportResult) => x.status === "failed").length;
+      setImportMessage(`Utafutaji umekamilika: video ${accepted} zimeongezwa kwenye foleni; ${rejected} hazikupita ukaguzi wa leseni/ubora. Zilizopo: ${data.total ?? 0}.`);
+    } catch (error) {
+      setImportMessage(`Utafutaji umeshindwa: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { setQueueLoading(false); }
+  };
+
+  const decideWallpaper = async (slug:string, decision:"accept"|"reject") => {
+    if (!supabase || reviewingSlug) return;
+    const item=queuedWallpapers.find(x=>x.slug===slug);
+    const verb=decision==="accept"?"kuikubali na kuihifadhi kwenye Supabase kama draft":"kuikataa na kuiondoa kwenye foleni";
+    if (!window.confirm(`Una uhakika unataka ${verb}: ${item?.title ?? slug}?`)) return;
+    setReviewingSlug(slug);
+    setImportMessage(decision==="accept"?"Inapakua video na kuihifadhi kwenye Supabase Storage...":"Inaondoa video hii kwenye foleni ya ukaguzi...");
+    try {
+      const {data,error}=await supabase.functions.invoke("import-african-nature-wallpaper",{body:{action:decision,slug}});
+      if(error || data?.error) throw new Error(error?.message ?? data?.error);
+      setQueuedWallpapers(items=>items.filter(x=>x.slug!==slug));
+      setImportMessage(decision==="accept"?"Umekubali wallpaper. Imehifadhiwa Supabase kama draft ambayo bado inahitaji ukaguzi wa mwisho kabla ya kuchapishwa.":"Umeikataa wallpaper; imeondolewa kwenye foleni na haitahifadhiwa kwenye maktaba ya MAMU.");
+      await loadDashboard();
+    } catch(error) {
+      setImportMessage(`Kitendo hakikukamilika: ${error instanceof Error ? error.message : String(error)}. Kipengee kimeachwa kwenye foleni.`);
+    } finally { setReviewingSlug(null); }
   };
 
   const review = async (paymentId: string, decision: "confirm" | "reject") => {
@@ -231,14 +249,30 @@ export default function SuperAdminDashboard() {
           <p>Ingiza video kutoka orodha ya vyanzo vya Wikimedia Commons vilivyowekwa kwenye importer. Mfumo hukagua leseni, aina ya faili, ubora na ukubwa kabla ya kuhifadhi video na poster kwenye Supabase Storage.</p>
           <p><b>Muhimu:</b> kila kipengee kipya kitaingia kama <b>draft</b>. Hakuna wallpaper itakayochapishwa bila ukaguzi wa binadamu. Chanzo, mtayarishaji na leseni huhifadhiwa kwenye taarifa za wallpaper.</p>
           <div className="admin-stats super-admin-import-stats">
-            <article><small>IMPORTED MPYA</small><strong>{importCounts.imported}</strong></article>
-            <article><small>ZILIZOKUWEPO</small><strong>{importCounts.already}</strong></article>
-            <article><small>ZILIZOSHINDWA</small><strong>{importCounts.failed}</strong></article>
-            <article><small>JUMLA YA ORODHA</small><strong>{importCounts.total}</strong></article>
+            <article><small>VIDEO ZINAZOSUBIRI</small><strong>{queuedWallpapers.length}</strong></article>
+            <article><small>MATOKEO YA UTAFUTAJI</small><strong>{importResults.length}</strong></article>
           </div>
-          <button className="btn" disabled={importing || loading} onClick={() => void importWallpapers()}>{importing ? "Inaingiza wallpapers..." : importResults.length ? "Endelea / jaribu tena import" : "Anza Import Wallpapers"}</button>
+          <div className="super-admin-import-actions">
+            <button className="btn" disabled={queueLoading || importing || loading} onClick={() => void discoverWallpapers()}>{queueLoading ? "Inatafuta..." : "Tafuta video mpya"}</button>
+            <button className="btn btn-secondary" disabled={queueLoading || loading} onClick={() => void loadImportQueue()}>Refresh foleni</button>
+          </div>
           <p className="admin-message" role="status" aria-live="polite">{importMessage}</p>
-          {importResults.length ? <div className="admin-list"><h3>Matokeo ya import</h3>{importResults.map((item, index) => <div className="admin-row" key={item.slug + index}><div><b>{item.title ?? item.slug}</b><small>{item.slug} · {item.creator ?? "Mtayarishaji ataonekana baada ya metadata" } · {item.licence ?? "Leseni inakaguliwa"}</small>{item.error ? <small className="super-admin-import-error">{item.error}</small> : null}</div><span className={item.status === "failed" ? "super-admin-import-failed" : "super-admin-import-ok"}>{item.status === "imported_as_draft" ? "Draft imehifadhiwa" : item.status === "already_imported" ? "Tayari ipo" : item.status}</span></div>)}</div> : null}
+          {queuedWallpapers.length ? <div className="super-admin-review-queue"><h3>Video za kukagua ({queuedWallpapers.length})</h3>
+            {queuedWallpapers.map(item => <article className="super-admin-review-card" key={item.id}>
+              <div className="super-admin-review-video"><video controls playsInline preload="metadata" src={item.preview_url} aria-label={item.title}>Kivinjari hiki hakiwezi kucheza video hii.</video></div>
+              <div className="super-admin-review-details">
+                <h3>{item.title}</h3><p>{item.description}</p>
+                <div className="super-admin-review-meta"><span>{item.location}</span><span>{item.duration_seconds ? `${Number(item.duration_seconds).toFixed(1)} sekunde` : "Muda haujulikani"}</span><span>{item.width} × {item.height}</span><span>{item.mime}</span></div>
+                <p><b>Mtayarishaji:</b> {item.creator}<br/><b>Leseni:</b> {item.license_name}<br/><b>Credit:</b> {item.credit}</p>
+                <a href={item.source_url} target="_blank" rel="noreferrer">Fungua chanzo na masharti ya leseni</a>
+                <div className="super-admin-review-actions">
+                  <button disabled={reviewingSlug!==null} onClick={() => void decideWallpaper(item.slug,"accept")}>{reviewingSlug===item.slug ? "Inashughulikia..." : "✓ Kubali na Hifadhi"}</button>
+                  <button disabled={reviewingSlug!==null} onClick={() => void decideWallpaper(item.slug,"reject")}>✕ Kataa na Futa</button>
+                </div>
+              </div>
+            </article>)}
+          </div> : <p>Foleni haina video kwa sasa. Bonyeza “Tafuta video mpya” kukusanya video zenye leseni zilizokaguliwa.</p>}
+          {importResults.length ? <div className="admin-list"><h3>Ripoti ya utafutaji</h3>{importResults.map((item,index)=><div className="admin-row" key={item.slug+index}><div><b>{item.title ?? item.slug}</b><small>{item.slug} · {item.creator ?? ""} · {item.licence ?? ""}</small>{item.error ? <small className="super-admin-import-error">{item.error}</small> : null}</div><span>{item.status}</span></div>)}</div> : null}
         </section> : null}
         <footer className="super-admin-footer"><span>MAMU Control Center · Ulinzi wa server unathibitisha role ya Super Admin kwa kila ombi.</span><a href="/">Fungua MAMU</a></footer>
       </div>
