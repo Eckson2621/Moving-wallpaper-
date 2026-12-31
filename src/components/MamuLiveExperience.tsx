@@ -21,7 +21,7 @@ function matches(w:Wall,filter:Filter){
  if(filter==="Trending")return tags.includes("trending")||tags.includes("popular");
  if(filter==="Love")return ["love","romance"].includes(cat)||tags.some(x=>["love","romance","heart"].includes(x))||/love|romance|heart|mapenzi|moyo/.test(text);
  if(filter==="AI")return tags.some(x=>x==="ai"||x==="ai-generated"||x==="generated-ai")||cat==="ai";
- return ["car","cars","automotive","vehicle"].includes(cat)||tags.some(x=>["car","cars","automotive","vehicle"].includes(x))||/\\b(car|cars|automotive|vehicle|gari|magari)\\b/.test(text);
+ return ["car","cars","automotive","vehicle"].includes(cat)||tags.some(x=>["car","cars","automotive","vehicle"].includes(x))||/\b(car|cars|automotive|vehicle|gari|magari)\b/.test(text);
 }
 export default function MamuLiveExperience({walls,variants,context,daypart,weather,mode,locationEnabled,onModeChange,onEnableLocation,language,onLanguageChange,hasPremiumAccess,onPremium,onLock,onPreview}:Props){
  const t=copy[language];
