@@ -29,7 +29,7 @@ export default function SuperAdminManagement(){
   if(s==="content"){const [cats,walls]=await Promise.all([invoke("categories_list"),invoke("wallpapers_list")]);setCategories(cats.categories??[]);setWallpapers(walls.wallpapers??[])}
   setMessage("Taarifa zimepakiwa kutoka server.");
  }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}},[query,filter,userPage]);
- useEffect(()=>{void loadSection(section)},[section,filter]);
+ useEffect(()=>{void loadSection(section)},[section,filter,userPage]);
  const act=async(action:string,payload:Record<string,unknown>,success:string)=>{setBusy(true);try{await invoke(action,payload);setMessage(success);await loadSection(section)}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}};
  const suspend=(u:ManagedUser)=>void act(u.suspended?"user_restore":"user_suspend",{user_id:u.id},u.suspended?"Akaunti imerejeshwa.":"Akaunti imesimamishwa.");
  const deleteUser=async(u:ManagedUser)=>{if(!window.confirm("Hatua ya kwanza: kagua data ya akaunti "+(u.email??u.id)+". Endelea?"))return;setBusy(true);try{const d=await invoke("user_delete_preview",{user_id:u.id});const p=d.preview;if(!window.confirm("FUTA AKAUNTI KABISA?\n"+(p.email??p.user_id)+"\nVifaa: "+p.device_profiles+" | Subscriptions: "+p.subscriptions+" | Malipo: "+p.payments+"\nData hii itaondolewa na hatua haiwezi kurudishwa."))return;await invoke("user_delete",{user_id:u.id,confirm:true});setSelected(null);setMessage("Akaunti na data zake zimefutwa. Audit log imehifadhi kumbukumbu ya kitendo.");await loadSection("users")}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}};
