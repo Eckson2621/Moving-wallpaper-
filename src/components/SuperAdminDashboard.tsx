@@ -5,7 +5,8 @@ import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
 type Payment = { id: string; user_id: string; email: string | null; subscription_id: string; amount_tzs: number; currency: string; provider: string; provider_reference: string | null; payer_phone: string | null; status: string; submitted_at: string; reviewed_at: string | null; review_note: string | null };
-type Dashboard = { summary: { registered_devices: number; active_subscriptions: number; pending_payments: number; confirmed_payments: number }; devices: Device[]; subscriptions: Subscription[]; payments: Payment[] };\ntype ImportResult = { slug: string; status: string; title?: string; creator?: string; licence?: string; error?: string };
+type Dashboard = { summary: { registered_devices: number; active_subscriptions: number; pending_payments: number; confirmed_payments: number }; devices: Device[]; subscriptions: Subscription[]; payments: Payment[] };
+type ImportResult = { slug: string; status: string; title?: string; creator?: string; licence?: string; error?: string };
 type QueuedWallpaper = { id:string; slug:string; title:string; description:string; category:string; location:string; source_url:string; preview_url:string; creator:string; credit:string; license_name:string; license_url:string; duration_seconds:number|null; width:number; height:number; mime:string; created_at:string };
 const money = (amount: number) => `TSh ${Number(amount || 0).toLocaleString("en-US")}`;
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
@@ -18,7 +19,10 @@ export default function SuperAdminDashboard() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [message, setMessage] = useState("Inakagua akaunti ya Super Admin...");
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");\n  const [importing, setImporting] = useState(false);\n  const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");\n  const [importResults, setImportResults] = useState<ImportResult[]>([]);
+  const [tab, setTab] = useState<"overview" | "devices" | "subscriptions" | "payments" | "import">("overview");
+  const importing = false;
+  const [importMessage, setImportMessage] = useState("Bado hujaanzisha uingizaji.");
+  const [importResults, setImportResults] = useState<ImportResult[]>([]);
   const [queuedWallpapers, setQueuedWallpapers] = useState<QueuedWallpaper[]>([]);
   const [queueLoading, setQueueLoading] = useState(false);
   const [reviewingSlug, setReviewingSlug] = useState<string | null>(null);
@@ -222,7 +226,8 @@ export default function SuperAdminDashboard() {
         <button className={tab === "overview" ? "selected" : ""} onClick={() => {setTab("overview");setMessage("Muhtasari wa mfumo.");setSidebarOpen(false)}}><LayoutDashboard size={18}/> <span>Muhtasari</span></button>
         <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setMessage("Orodha ya watumiaji na vifaa.");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
         <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setMessage("Mipango na subscriptions za MAMU.");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
-        <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setMessage("Historia na uhakiki wa malipo.");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>\n        <button className={tab === "import" ? "selected" : ""} onClick={() => {setTab("import");setMessage("Ingiza moving wallpapers kutoka vyanzo vyenye leseni.");setSidebarOpen(false)}}><Image size={18}/> <span>Import Wallpapers</span></button>
+        <button className={tab === "payments" ? "selected" : ""} onClick={() => {setTab("payments");setMessage("Historia na uhakiki wa malipo.");setSidebarOpen(false)}}><CreditCard size={18}/> <span>Malipo</span></button>
+        <button className={tab === "import" ? "selected" : ""} onClick={() => {setTab("import");setMessage("Kagua video ulizopata kabla ya kuziingiza Supabase.");setSidebarOpen(false);void loadImportQueue()}}><Image size={18}/> <span>Import Wallpapers</span></button>
         <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>MANAGEMENT</span></div>
         <a href="/admin#wallpapers"><Image size={18}/><span>Wallpapers Studio</span><ExternalLink size={13}/></a>
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
