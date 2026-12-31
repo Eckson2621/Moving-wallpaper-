@@ -31,6 +31,7 @@ export default function SuperAdminDashboard() {
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(() => window.__mamuInstallPrompt ?? null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
   const [isInstalled, setIsInstalled] = useState(() => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  const [installing, setInstalling] = useState(false);
   const dashboardRequest = useRef<Promise<void> | null>(null);
   const authGeneration = useRef(0);
 
@@ -91,15 +92,44 @@ export default function SuperAdminDashboard() {
   }, []);
 
   const installSuperAdmin = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") setInstallMessage("MAMU Super Admin imeongezwa kwenye kifaa hiki.");
-      setInstallPrompt(null);
+    if (installing) return;
+    if (isInstalled) {
+      setInstallMessage("MAMU Super Admin tayari inaonekana kuwa imesakinishwa kwenye kifaa hiki. Tafuta alama ya MAMU Admin kwenye Home Screen au Apps.");
       return;
     }
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) setInstallMessage("Kwenye iPhone/iPad: bonyeza Share, kisha Add to Home Screen.");
-    else setInstallMessage("Fungua menyu ya kivinjari (⋮ au ⋯), kisha chagua Install MAMU Super Admin au Install app.");
+    if (!installPrompt) {
+      const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+      const manifestUrl = manifest?.href ?? "(manifest haijaunganishwa)";
+      const hasServiceWorker = "serviceWorker" in navigator;
+      const registration = hasServiceWorker ? await navigator.serviceWorker.getRegistration("/") : undefined;
+      if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        setInstallMessage("Kwenye iPhone/iPad: fungua Share, chagua Add to Home Screen, kisha Add.");
+      } else if (!hasServiceWorker) {
+        setInstallMessage("Kivinjari hiki hakitumii Service Worker. Fungua MAMU kwa Chrome au Edge iliyosasishwa.");
+      } else if (!registration) {
+        setInstallMessage("Chrome haijapata usajili wa Service Worker wa MAMU bado. Pakia upya ukurasa, subiri sekunde chache, kisha bonyeza Install tena. Manifest: " + manifestUrl);
+      } else {
+        setInstallMessage("Chrome haijatoa dirisha la usakinishaji kwa sasa. Fungua menyu ya Chrome (⋮) na uchague Install app au Save and share → Install page as. Ikiwa chaguo halipo, pakia upya ukurasa na hakikisha uko kwenye HTTPS. Service Worker: tayari imesajiliwa.");
+      }
+      return;
+    }
+    setInstalling(true);
+    setInstallMessage("Chrome imepokea ombi la kusakinisha MAMU Super Admin. Subiri dirisha la uthibitisho...");
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallMessage("Ombi limekubaliwa. Chrome inakamilisha usakinishaji wa MAMU Super Admin...");
+      } else {
+        setInstallMessage("Usakinishaji umeahirishwa. Unaweza kubonyeza Install tena au kutumia menyu ya Chrome → Install app.");
+      }
+      setInstallPrompt(null);
+    } catch (error) {
+      setInstallMessage("Chrome imeshindwa kuanzisha dirisha la Install: " + (error instanceof Error ? error.message : String(error)) + ". Pakia upya ukurasa na ujaribu tena kupitia menyu ya Chrome.");
+      setInstallPrompt(null);
+    } finally {
+      setInstalling(false);
+    }
   };
 
   useEffect(() => {
@@ -234,7 +264,7 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><button className="super-admin-install" type="button" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</button>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}<label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><button className="super-admin-install" type="button" onClick={() => void installSuperAdmin()} disabled={installing}><ShieldCheck size={16}/>{installing ? "Inaandaa Install..." : isInstalled ? "Angalia hali ya App" : "Install Super Admin App"}</button>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}<label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
@@ -254,7 +284,7 @@ export default function SuperAdminDashboard() {
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
         <a href="/admin#payments"><CreditCard size={18}/><span>Mipangilio ya malipo</span><ExternalLink size={13}/></a>
         <a href="/admin#editorial"><Settings size={18}/><span>Maudhui na muktadha</span><ExternalLink size={13}/></a>
-        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={isInstalled}><ShieldCheck size={17}/> <span>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void signOut()}} disabled={loading}><LogOut size={17}/> <span>{loading ? "Inatoka..." : "Toka kwenye akaunti"}</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
+        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={installing}><ShieldCheck size={17}/> <span>{installing ? "Inaandaa Install..." : isInstalled ? "Angalia hali ya App" : "Install Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void signOut()}} disabled={loading}><LogOut size={17}/> <span>{loading ? "Inatoka..." : "Toka kwenye akaunti"}</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
       </aside>
       <div className="super-admin-content">
         <p className="super-admin-message" role="status">{message}</p>
