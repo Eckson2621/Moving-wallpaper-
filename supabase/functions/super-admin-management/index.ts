@@ -46,8 +46,7 @@ Deno.serve(async req=>{
    if(b.confirm!==true)return reply({error:"explicit_confirmation_required"},400);
    const {data:role}=await db.from("admin_roles").select("role").eq("user_id",id).maybeSingle();
    if(role?.role==="super_admin"){const {count}=await db.from("admin_roles").select("*",{count:"exact",head:true}).eq("role","super_admin");if((count??0)<=1)return reply({error:"cannot_delete_last_super_admin"},409)}
-   await db.from("payment_records").delete().eq("user_id",id);await db.from("subscriptions").delete().eq("user_id",id);await db.from("device_profiles").delete().eq("user_id",id);await db.from("ai_generation_usage").delete().eq("user_id",id);await db.from("user_context_preferences").delete().eq("user_id",id);await db.from("admin_roles").delete().eq("user_id",id);
-   const {error}=await db.auth.admin.deleteUser(id,false);if(error)return reply({error:"auth_user_delete_failed",detail:error.message},409);
+   const {error}=await db.auth.admin.deleteUser(id,false);if(error)return reply({error:"auth_user_delete_failed",detail:error.message+" No account tables were deleted. If this user owns Storage files, transfer or remove those objects first."},409);
    await audit("user_delete","auth_user",id,preview,{deleted:true});return reply({status:"user_deleted"});
   }
   if(b.action==="subscriptions_list"){
