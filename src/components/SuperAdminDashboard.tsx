@@ -115,6 +115,7 @@ export default function SuperAdminDashboard() {
         }
       } else {
         authGeneration.current += 1;
+        dashboardRequest.current = null;
         setDashboard(null);
         setLoading(false);
         setMessage("Ingia kwa akaunti yako ya Super Admin.");
