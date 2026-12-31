@@ -7,10 +7,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: mamu-ci-${{ github.event.pull_request.head.ref || github.ref }}
-  cancel-in-progress: true
-
+# Do not cancel validation runs when several commits reach main quickly.
+# Every main revision should retain a visible validation result.
 permissions:
   contents: read
 
@@ -27,6 +25,23 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript check and Vite production build
         run: npm run build
+      - name: Verify installable PWA assets
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from 'node:fs';
+          const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
+          const required = ['192x192', '512x512'];
+          for (const size of required) {
+            if (!manifest.icons.some(icon => icon.sizes === size && icon.type === 'image/png')) {
+              throw new Error(`Missing PNG PWA icon: ${size}`);
+            }
+          }
+          for (const icon of manifest.icons) {
+            if (!existsSync(`dist${icon.src}`)) throw new Error(`Missing PWA icon file: ${icon.src}`);
+          }
+          if (!existsSync('dist/sw.js')) throw new Error('Service worker was not copied to dist');
+          console.log('PWA manifest, PNG icons and service worker verified.');
+          NODE
       - name: Upload web production bundle
         uses: actions/upload-artifact@v4
         with:

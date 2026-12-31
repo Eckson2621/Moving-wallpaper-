@@ -111,3 +111,5 @@
  .super-admin-footer{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.super-admin-sidebar{transition:none}}
+
+.install-hint{max-width:1140px;margin:12px auto;padding:12px 18px;border:1px solid #d7adf566;border-radius:12px;background:#241b32;color:#e8d8f4;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:1.6}.install-hint button{border:0;background:transparent;color:#e8d8f4;font-size:20px;line-height:1}.install-app{white-space:nowrap}@media(max-width:800px){.install-hint{margin:10px 14px}}

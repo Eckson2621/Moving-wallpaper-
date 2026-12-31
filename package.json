@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/generate-pwa-icons.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "preview:worker": "wrangler preview",
     "typecheck": "tsc --noEmit"
@@ -22,6 +22,7 @@
     "@vitejs/plugin-react": "5.1.2",
     "typescript": "5.9.3",
     "vite": "7.2.2",
-    "wrangler": "4.135.0"
+    "wrangler": "4.135.0",
+    "sharp": "0.34.5"
   }
 }
