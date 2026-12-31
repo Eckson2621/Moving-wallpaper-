@@ -1,12 +1,15 @@
 package com.eam.mamu
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -22,6 +25,8 @@ import kotlinx.coroutines.withContext
 class MainActivity : Activity() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var webView: WebView
+    private var pendingGeoOrigin: String? = null
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +36,7 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            settings.setGeolocationEnabled(true)
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.javaScriptCanOpenWindowsAutomatically = false
@@ -61,12 +67,39 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                    if (origin.isNullOrBlank() || callback == null) return
+                    if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                        callback.invoke(origin, true, false)
+                    } else {
+                        pendingGeoOrigin = origin
+                        pendingGeoCallback = callback
+                        requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQUEST_LOCATION)
+                    }
+                }
+
+                override fun onGeolocationPermissionsHidePrompt() {
+                    pendingGeoCallback = null
+                    pendingGeoOrigin = null
+                }
+            }
             loadUrl(APP_URL)
         }
         setContentView(webView)
         ioScope.launch {
             try { MamuSupabase.startTrial(applicationContext) } catch (_: Exception) { }
+        }
+    }
+
+    @Deprecated("Deprecated in Android 13; retained for device compatibility")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LOCATION) {
+            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            pendingGeoCallback?.invoke(pendingGeoOrigin, granted, false)
+            pendingGeoCallback = null
+            pendingGeoOrigin = null
         }
     }
 
@@ -140,6 +173,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val REQUEST_LOCATION = 702
         private const val APP_HOST = "mamu.eckson.workers.dev"
         private const val APP_URL = "https://mamu.eckson.workers.dev"
     }
