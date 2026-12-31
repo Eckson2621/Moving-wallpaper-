@@ -30,7 +30,7 @@ export default function SuperAdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> }) | null>(null);
   const [installMessage, setInstallMessage] = useState<string | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(() => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
   const dashboardRequest = useRef<Promise<void> | null>(null);
   const authGeneration = useRef(0);
 
@@ -150,6 +150,22 @@ export default function SuperAdminDashboard() {
     }
   };
 
+  const signOut = async () => {
+    if (!supabase || loading) return;
+    setLoading(true);
+    setMessage("Inatoka kwenye akaunti salama...");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setDashboard(null);
+      setMessage("Umetoka kwenye akaunti ya Super Admin.");
+    } catch (error) {
+      setMessage(`Imeshindikana kutoka: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loadImportQueue = async () => {
     if (!supabase || queueLoading) return;
     setQueueLoading(true);
@@ -217,11 +233,11 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
+  if (!session?.user) return <main className="admin-shell super-admin-shell"><section className="admin-card super-admin-login"><a className="logo" href="/">✦ MAMU</a><h1>Super Admin</h1><button className="super-admin-install" type="button" onClick={() => void installSuperAdmin()} disabled={isInstalled}><ShieldCheck size={16}/>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</button>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}<label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" autoComplete="username" /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void signInWithPassword(); }} placeholder="Password" autoComplete="current-password" /></label><button className="btn" disabled={loading || !email.trim() || !password} onClick={() => void signInWithPassword()}>{loading ? "Inaingia..." : "Ingia"}</button><p className="admin-message" role="status">{message}</p></section></main>;
 
   const summary = dashboard?.summary;
   return <main className="admin-shell super-admin-shell">
-    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
+    <header className="super-admin-top"><button className="super-admin-menu-toggle" aria-label={sidebarOpen ? "Funga menyu" : "Fungua menyu"} onClick={() => setSidebarOpen(v => !v)}>{sidebarOpen ? <X size={20}/> : <Menu size={20}/>}</button><a className="logo" href="/">✦ MAMU</a><div><span className="eyebrow">PRIVATE · SUPER ADMIN ONLY</span><h1>Control Center</h1><p>{session.user.email} · Mfumo mkuu wa usimamizi</p></div><button type="button" onClick={() => void signOut()} disabled={loading} aria-label="Toka kwenye akaunti ya Super Admin" title="Toka kwenye akaunti" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,padding:"10px 14px",borderRadius:12,border:"1px solid rgba(255,255,255,.18)",background:"rgba(255,255,255,.08)",color:"inherit",fontWeight:700,cursor:loading?"wait":"pointer",whiteSpace:"nowrap"}}><LogOut size={17}/><span>{loading ? "Inashughulikia..." : "Toka"}</span></button></header>{installMessage ? <p className="super-admin-message" role="status">{installMessage}</p> : null}
     <div className="super-admin-layout">
       {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
       <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
@@ -237,7 +253,7 @@ export default function SuperAdminDashboard() {
         <a href="/admin#admins"><ShieldCheck size={18}/><span>Admins na roles</span><ExternalLink size={13}/></a>
         <a href="/admin#payments"><CreditCard size={18}/><span>Mipangilio ya malipo</span><ExternalLink size={13}/></a>
         <a href="/admin#editorial"><Settings size={18}/><span>Maudhui na muktadha</span><ExternalLink size={13}/></a>
-        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={isInstalled}><ShieldCheck size={17}/> <span>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void supabase?.auth.signOut()}}><LogOut size={17}/> <span>Toka kwenye akaunti</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
+        <div className="super-admin-sidebar-heading super-admin-sidebar-section"><span>VITENDO VYA MFUMO</span></div><button onClick={() => {void loadDashboard();setSidebarOpen(false)}} disabled={loading}><RefreshCw size={17}/> <span>{loading ? "Inapakia..." : "Refresh data"}</span></button><button className="super-admin-sidebar-install" type="button" onClick={() => {void installSuperAdmin();setSidebarOpen(false)}} disabled={isInstalled}><ShieldCheck size={17}/> <span>{isInstalled ? "App imesakinishwa" : "Install Super Admin App"}</span></button><button onClick={() => {setSidebarOpen(false);void signOut()}} disabled={loading}><LogOut size={17}/> <span>{loading ? "Inatoka..." : "Toka kwenye akaunti"}</span></button><div className="super-admin-sidebar-bottom"><span>ROLE: SUPER ADMIN</span><small>Chagua sehemu yoyote. Kila kitufe kinafungua ukurasa au sehemu husika; ruhusa zinathibitishwa na server.</small></div>
       </aside>
       <div className="super-admin-content">
         <p className="super-admin-message" role="status">{message}</p>
