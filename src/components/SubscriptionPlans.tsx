@@ -29,7 +29,7 @@ export default function SubscriptionPlans(){
   setBusy(false);
  };
  return <section id="plans" className="section plans">
-  <div className="heading center"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua <em>mpango wako.</em></h2><p>Jaribio la siku 7 kwa mtumiaji mpya. Hakuna auto-renewal; muda wa Pro huanza baada ya Super Admin kuthibitisha malipo.</p></div></div>
+  <div className="heading center"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>Chagua <em>mpango wako.</em></h2><p>Jaribio la siku 14 kwa mtumiaji mpya. Hakuna auto-renewal; muda wa Pro huanza baada ya Super Admin kuthibitisha malipo.</p></div></div>
   <div className="plansGrid">
    <div className="plan-card free-plan-card"><span className="eyebrow">FREE · BURE</span><strong>TSh 0</strong><small>Kila mwezi / mwaka</small><span>Hadi wallpapers 30 za kawaida · AI mara 3 kwa siku · matangazo.</span></div>
    {plans.map(item=><button key={item.code} type="button" className={plan===item.code?"plan-card featured":"plan-card"} onClick={()=>setPlan(item.code)}><span className="eyebrow">{item.eyebrow}</span><strong>{item.price}</strong><small>{item.usd} · {item.duration}</small><span>{item.description}</span></button>)}
