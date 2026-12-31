@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, CloudRain, Crown, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, Wind } from "lucide-react";
+import { ArrowRight, CloudRain, Crown, Download, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, Wind } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import MovingPreview from "./components/MovingPreview";
 import AdminConsole from "./components/AdminConsole";
@@ -37,6 +37,7 @@ function getCountryFromTimezone(zone = Intl.DateTimeFormat().resolvedOptions().t
 }
 type AfricaContextItem = { id:string; title:string; summary:string; body:string; content_kind:string; source_name:string; source_url:string; locality_label:string|null; region_slug:string|null; verified_at:string; };
 type AfricaLiveReference = { title:string; summary:string; source_name:string; source_url:string; source_updated_at:string|null; note:string; };
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 export default function App() {
   const [categories,setCategories] = useState<Category[]>(defaultCats);
   const [walls,setWalls] = useState<Card[]>([]);
@@ -60,6 +61,27 @@ export default function App() {
   const [trialStatus,setTrialStatus] = useState("checking");
   const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
   const [currentPlan,setCurrentPlan] = useState<string>("free");
+  const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(null);
+  const [isInstalled,setIsInstalled] = useState(()=>window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone === true);
+  const [installHint,setInstallHint] = useState<string|null>(null);
+  useEffect(()=>{
+    const onBeforeInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event as BeforeInstallPromptEvent)};
+    const onInstalled=()=>{setIsInstalled(true);setInstallPrompt(null);setInstallHint("MAMU imeongezwa kwenye kifaa chako.")};
+    window.addEventListener("beforeinstallprompt",onBeforeInstall);
+    window.addEventListener("appinstalled",onInstalled);
+    return()=>{window.removeEventListener("beforeinstallprompt",onBeforeInstall);window.removeEventListener("appinstalled",onInstalled)};
+  },[]);
+  const installMamu=async()=>{
+    if(installPrompt){
+      await installPrompt.prompt();
+      const choice=await installPrompt.userChoice;
+      if(choice.outcome==="accepted")setInstallHint("MAMU imeongezwa kwenye kifaa chako.");
+      setInstallPrompt(null);
+      return;
+    }
+    if(/iphone|ipad|ipod/i.test(navigator.userAgent))setInstallHint("Kwenye iPhone/iPad: bonyeza Share, kisha chagua Add to Home Screen.");
+    else setInstallHint("Fungua menyu ya kivinjari (⋮ au ⋯), kisha chagua Install MAMU au Install this site as an app.");
+  };
   useEffect(()=>{const timer=window.setInterval(()=>setDaypart(getDaypart(new Date().getHours())),60000);return()=>window.clearInterval(timer)},[]);
   useEffect(()=>{try{window.localStorage.setItem("mamu.mode",mode);if(lockedId)window.localStorage.setItem("mamu.locked-wallpaper",lockedId);else window.localStorage.removeItem("mamu.locked-wallpaper")}catch{}},[mode,lockedId]);
   useEffect(()=>{
@@ -152,7 +174,7 @@ export default function App() {
   const label=daypartLabel(daypart);
   if (window.location.pathname === "/admin") return <AdminConsole/>;
   if (window.location.pathname === "/super-admin") return <SuperAdminDashboard/>;
-  return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a><button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>
+  return <div className="shell"><header><a className="logo" href="#">✦ MAMU <small>FEEL EVERY MOMENT</small></a><button className="hamb" onClick={()=>setMenu(!menu)}><Menu/></button><nav className={menu?"show":""}><a href="#discover">Discover</a><a href="#collections">Africa</a><a href="#plans">Membership</a>{!isInstalled?<button className="install-app" onClick={()=>void installMamu()}><Download size={15}/> Install MAMU</button>:null}<button onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>Get Premium <Crown size={15}/></button></nav></header>{installHint?<div className="install-hint" role="status"><span>{installHint}</span><button onClick={()=>setInstallHint(null)} aria-label="Funga ujumbe">×</button></div>:null}
     <main><section className="hero"><div><span className="eyebrow">✳ AFRICAN NATURE · MOVING CALL SCREENS</span><h1>Feel every<br/><em>moment.</em></h1><p>MAMU inaleta uzuri wa asili ya Afrika kwenye skrini ya simu wakati wa kupiga au kupokea simu: wanyamapori, savanna, misitu, milima, mito, bahari na anga.</p><a className="btn" href="#discover">Explore moving wallpapers <ArrowRight size={17}/></a><div className="meta"><span><Wind/> Real motion previews</span><span><ShieldCheck/> Curated African stories</span><span><Sparkles/> {trialStatus==="trial_expired"?"Trial imeisha":trialStatus==="trial_active"?`${trial}-day free trial · hadi ${trialEndsAt?new Date(trialEndsAt).toLocaleDateString():""}`:"MAMU free preview"}</span></div></div><div className="heroPhones"><div className="orbit"/><div className="phone back motion-phone">DAR<br/>AT NIGHT</div><div className="phone front motion-phone">feel<br/>alive</div><label>✦ African nature in motion</label></div></section>
       <section className="section" id="africa-context" aria-label="Maarifa ya Afrika kulingana na eneo">
         <div className="heading"><div><span className="eyebrow">MAMU AFRICA CONTEXT ENGINE · FIRST PRIORITY</span><h2>Karibu <em>{africaCountryNames[africaContextLocation?.country_code ?? ""] ?? "Afrika"}.</em></h2><p>Maarifa ya asili, historia na maadili yanayohusishwa na eneo lako, yakitolewa kwa muktadha na vyanzo vinavyoweza kukaguliwa.</p></div><span className="meta"><span><ShieldCheck/> Eneo la jumla pekee</span></span></div>
