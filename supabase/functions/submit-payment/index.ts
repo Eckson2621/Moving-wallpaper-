@@ -20,6 +20,9 @@ Deno.serve(async(req:Request)=>{
  if(!/^\+?[0-9]{9,15}$/.test(phone))return reply({error:"valid_payer_phone_required"},400);
  if(reference.length<4)return reply({error:"payment_transaction_reference_required"},400);
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:restriction,error:restrictionError}=await admin.from("account_restrictions").select("is_suspended").eq("user_id",u.user.id).maybeSingle();
+ if(restrictionError)return reply({error:"account_status_check_failed"},500);
+ if(restriction?.is_suspended)return reply({error:"account_suspended"},403);
  const {data:cfg}=await admin.from("app_settings").select("value").eq("key","payment_instructions").maybeSingle();
  const payment=cfg?.value as {enabled?:boolean;provider?:string;recipient_name?:string;recipient_number?:string;instructions?:string}|null;
  if(!payment?.enabled||!payment.recipient_number)return reply({error:"manual_payment_not_configured"},503);
