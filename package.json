@@ -7,8 +7,9 @@
     "dev": "vite --host 0.0.0.0",
     "build": "node scripts/generate-pwa-icons.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "preview:worker": "wrangler preview",
-    "typecheck": "tsc --noEmit"
+    "preview:worker": "npm run build && wrangler preview",
+    "typecheck": "tsc --noEmit",
+    "deploy:worker": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0",
