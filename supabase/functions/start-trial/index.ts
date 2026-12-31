@@ -14,6 +14,9 @@ Deno.serve(async(req:Request)=>{
  if(!["android","ios","web"].includes(body.platform??""))return reply({error:"invalid_platform"},400);
  const token=typeof body.device_token==="string"?body.device_token.trim():"";if(token.length<16||token.length>256)return reply({error:"valid_device_token_required"},400);
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:restriction,error:restrictionError}=await db.from("account_restrictions").select("is_suspended").eq("user_id",u.user.id).maybeSingle();
+ if(restrictionError)return reply({error:"account_status_check_failed"},500);
+ if(restriction?.is_suspended)return reply({error:"account_suspended"},403);
  const userId=u.user.id,deviceHash=await sha256("mamu-v1:"+body.platform+":"+token);
  const {data:existing}=await db.from("device_profiles").select("user_id,trial_started_at,trial_ends_at,platform").eq("user_id",userId).maybeSingle();
  if(existing?.trial_started_at){
