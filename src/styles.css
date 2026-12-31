@@ -219,3 +219,111 @@
 
 .sam-content-block{display:grid;gap:9px;padding:13px;border:1px solid var(--border,rgba(255,255,255,.13));border-radius:12px}
 .sam-content-block h4{margin:0}.sam-content-block .sam-row{background:rgba(255,255,255,.018)}
+
+/* MAMU Live Call Screen feed — vivid, video-first responsive experience */
+.mamu-live-experience{position:relative;max-width:1200px;margin:0 auto;padding:54px 30px 112px;color:#fff}
+.mamu-feed-top{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:22px}
+.mamu-feed-top h2{font-size:clamp(30px,4vw,46px);letter-spacing:-1.4px;margin:8px 0 5px}
+.mamu-feed-top p{color:#bcb4ca;margin:0;font-size:13px}
+.mamu-live-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#d8a9ff}
+.mamu-feed-top-actions{display:flex;align-items:center;gap:12px}
+.mamu-language-switch,.mamu-header-language{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #ffffff28;border-radius:999px;background:#ffffff0b}
+.mamu-language-switch button,.mamu-header-language button{border:0;background:transparent;color:#a99db8;font-weight:800;font-size:11px;padding:3px}
+.mamu-language-switch button.active,.mamu-header-language button.active{color:#fff}
+.mamu-language-switch span,.mamu-header-language span{color:#756b80}
+.mamu-feed-search{width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff25;border-radius:50%;background:#ffffff0b;color:#fff}
+.mamu-filter-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:24px 0 16px}
+.mamu-filter{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #ffffff24;border-radius:13px;color:#fff;font-weight:800;font-size:12px;background:linear-gradient(135deg,#ffffff12,#ffffff04);transition:transform .18s,border-color .18s,filter .18s}
+.mamu-filter:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.mamu-filter.filter-all.active{background:linear-gradient(120deg,#7c3aed,#4f46e5);border-color:#b5a0ff}
+.mamu-filter.filter-live.active{background:linear-gradient(120deg,#0891b2,#2563eb);border-color:#67e8f9}
+.mamu-filter.filter-trending.active{background:linear-gradient(120deg,#ea580c,#db2777);border-color:#fdba74}
+.mamu-filter.filter-love.active{background:linear-gradient(120deg,#e11d48,#be185d);border-color:#fda4af}
+.mamu-filter.filter-ai.active{background:linear-gradient(120deg,#7c3aed,#c026d3);border-color:#e9a8ff}
+.mamu-filter.filter-car.active{background:linear-gradient(120deg,#0f766e,#0e7490);border-color:#5eead4}
+.mamu-smart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:10px 12px;border:1px solid #ffffff18;border-radius:14px;background:linear-gradient(100deg,#31204b66,#102f4566,#4a1d3c44)}
+.mamu-mode-switch,.mamu-weather-status{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mamu-mode-switch button,.mamu-weather-status button{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff22;border-radius:999px;padding:8px 11px;background:#ffffff08;color:#d7cde2;font-size:10px;font-weight:700}
+.mamu-mode-switch button.active{background:linear-gradient(120deg,#6d28d9,#2563eb);border-color:#b4a3ff;color:#fff}
+.mamu-weather-status span,.mamu-weather-status button{display:inline-flex;align-items:center;gap:6px;color:#c9bed7;font-size:10px}
+.mamu-search-field{display:flex;align-items:center;gap:10px;max-width:420px;margin:0 0 20px;padding:11px 14px;border:1px solid #ffffff22;border-radius:13px;background:#ffffff08;color:#a99db8}
+.mamu-search-field input{width:100%;border:0;outline:0;background:transparent;color:#fff;font-size:12px}
+.mamu-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mamu-live-card{min-width:0;padding:10px;border:1px solid #ffffff1d;border-radius:22px;background:linear-gradient(145deg,#ffffff12,#ffffff04);box-shadow:0 14px 35px #00000026;overflow:hidden}
+.mamu-card-open{display:block;position:relative;width:100%;padding:0;border:0;border-radius:16px;overflow:hidden;background:#14101f;text-align:left;color:#fff}
+.mamu-live-media{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;background:linear-gradient(150deg,#1d1742,#101a2e 50%,#3b173a);border-radius:15px}
+.mamu-live-media video,.mamu-live-media img{display:block;width:100%;height:100%;object-fit:cover}
+.mamu-live-media.is-large{height:100%;aspect-ratio:auto;border-radius:0}
+.mamu-live-media.is-large video,.mamu-live-media.is-large img{object-fit:cover}
+.mamu-live-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;color:#e7d5ff;background:radial-gradient(circle at 25% 25%,#9333ea77,transparent 34%),radial-gradient(circle at 80% 70%,#0891b277,transparent 35%),linear-gradient(145deg,#171331,#32172f)}
+.mamu-live-placeholder svg{width:30px;height:30px}
+.mamu-live-placeholder span{font-size:10px;text-align:center}
+.mamu-live-badge{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #ffffff45;border-radius:999px;background:#10101dcc;color:#fff;font-size:9px;font-weight:900;letter-spacing:1px;backdrop-filter:blur(12px)}
+.mamu-live-badge i{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80}
+.mamu-live-badge.is-pending{background:#251d32d9;color:#f5c7ff;border-color:#d8a9ff55;font-size:8px}
+.mamu-card-title{position:absolute;left:13px;right:13px;bottom:13px;padding:22px 10px 9px;border-radius:10px;background:linear-gradient(transparent,#080610c9);font-size:13px;font-weight:800}
+.mamu-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 2px 2px}
+.mamu-card-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:13px;color:#fff;font-size:11px;font-weight:900}
+.mamu-card-actions svg{width:17px;height:17px}
+.mamu-skip{border:1px solid #fb718555;background:linear-gradient(120deg,#be123c,#e11d48)}
+.mamu-choose{border:1px solid #4ade8055;background:linear-gradient(120deg,#15803d,#16a34a)}
+.mamu-empty-state{margin:28px 0;padding:28px;border:1px dashed #ffffff35;border-radius:18px;color:#c9bed7;text-align:center;font-size:13px;line-height:1.7}
+.mamu-bottom-nav{position:fixed;z-index:40;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(74px,1fr));gap:4px;width:min(520px,calc(100% - 24px));padding:8px;border:1px solid #ffffff25;border-radius:20px;background:#151021eF;box-shadow:0 18px 50px #0009;backdrop-filter:blur(22px)}
+.mamu-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:48px;border:0;border-radius:13px;background:transparent;color:#9d91aa;font-size:9px;font-weight:800}
+.mamu-bottom-nav button svg{width:18px;height:18px}
+.mamu-bottom-nav button.active{background:linear-gradient(135deg,#7c3aed,#2563eb 55%,#db2777);color:#fff}
+.mamu-preview-screen{position:fixed;z-index:100;inset:0;max-width:none;overflow-y:auto;padding:12px 18px 30px;background:radial-gradient(ellipse at 50% 0%,#392056,#0c0a15 56%);display:flex;flex-direction:column;align-items:center}
+.mamu-preview-top{width:min(520px,100%);display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;color:#fff;font-weight:800}
+.mamu-preview-top button{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ffffff28;border-radius:50%;background:#ffffff0c;color:#fff}
+.mamu-phone-preview{position:relative;width:min(390px,100%);height:min(66vh,700px);min-height:430px;overflow:hidden;border:5px solid #393143;border-radius:34px;background:#0d0a16;box-shadow:0 24px 70px #000a}
+.mamu-incoming-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:26px 20px 25px;text-align:center;background:linear-gradient(180deg,#09071344 0%,transparent 38%,#090713d9 100%)}
+.mamu-incoming-overlay .mamu-live-kicker{margin-bottom:auto;padding-top:16px}
+.mamu-caller-avatar{display:grid;place-items:center;width:74px;height:74px;border:2px solid #ffffff99;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#db2777,#0891b2);box-shadow:0 10px 35px #0008}
+.mamu-caller-avatar svg{width:30px;height:30px}
+.mamu-incoming-overlay h2{margin:13px 0 3px;font-size:23px}
+.mamu-incoming-overlay p{margin:0 0 22px;color:#e3d9ec;font-size:12px}
+.mamu-call-actions{display:flex;justify-content:space-between;gap:70px;width:100%;max-width:280px}
+.mamu-call-actions button{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;color:#fff;font-size:10px;font-weight:800}
+.mamu-call-actions button svg{width:58px;height:58px;padding:18px;border-radius:50%;box-shadow:0 8px 26px #0007}
+.mamu-decline svg,.mamu-call-actions .mamu-decline svg{background:linear-gradient(135deg,#fb7185,#be123c)}
+.mamu-accept svg,.mamu-call-actions .mamu-accept svg{background:linear-gradient(135deg,#4ade80,#15803d)}
+.mamu-end-call{margin-top:17px;padding:9px 18px;border:1px solid #fb718566;border-radius:999px;background:#be123c;color:#fff;font-size:11px;font-weight:800}
+.mamu-preview-tabs{display:flex;gap:6px;width:min(520px,100%);overflow-x:auto;margin:15px 0 10px;padding:4px}
+.mamu-preview-tabs button{flex:1 0 auto;padding:10px 13px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;color:#c9bed7;font-size:10px;font-weight:800}
+.mamu-preview-tabs button.active{background:linear-gradient(120deg,#7c3aed,#2563eb);color:#fff;border-color:#c4b5fd}
+.mamu-preview-tools{width:min(520px,100%);padding:10px 0}
+.mamu-preview-tools>p{font-size:12px;color:#c7bbd4;line-height:1.6}
+.mamu-button-style{display:flex;gap:22px;align-items:center;padding:10px}
+.mamu-button-style span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff}
+.mamu-button-style .mamu-decline{background:#be123c}.mamu-button-style .mamu-accept{background:#15803d}
+.mamu-effects-panel{padding:13px;border:1px solid #c084fc55;border-radius:13px;background:#7c3aed22}
+.mamu-effects-panel p{font-size:11px;color:#d6cce1}
+.mamu-suggest-heading{display:flex;align-items:center;justify-content:space-between;margin:16px 0 9px}
+.mamu-suggest-heading button{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:#d8b4fe;font-size:10px;font-weight:800}
+.mamu-mini-suggestions,.mamu-suggestion-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mamu-mini-suggestions button,.mamu-suggestion{min-width:0;border:0;background:transparent;color:#fff;text-align:left}
+.mamu-mini-suggestions .mamu-live-media{aspect-ratio:3/4;border-radius:10px}
+.mamu-mini-suggestions span{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.mamu-preview-cta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px}
+.mamu-preview-cta button,.mamu-primary-action,.mamu-secondary-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border-radius:12px;font-size:11px;font-weight:900}
+.mamu-primary-action{border:1px solid #c4b5fd66;background:linear-gradient(110deg,#7c3aed,#2563eb,#db2777);color:#fff}
+.mamu-secondary-action{border:1px solid #ffffff35;background:#ffffff0b;color:#fff}
+.mamu-saved-note{color:#86efac!important;text-align:center}
+.mamu-demo-note{display:block;width:min(520px,100%);margin:10px auto;color:#9b91a6;text-align:center;font-size:9px;line-height:1.5}
+.mamu-settings-panel{max-width:700px;margin:24px auto;padding:24px;border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(145deg,#281c3b,#141a2b 55%,#30172e)}
+.mamu-settings-panel h3{margin:0 0 9px;font-size:22px}.mamu-settings-panel p{color:#c5b8d0;font-size:12px;line-height:1.7}
+.mamu-language-options{display:flex;gap:10px;flex-wrap:wrap}
+.mamu-language-options button{padding:12px 17px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff0a;color:#fff;font-weight:800}
+.mamu-language-options button.active{background:linear-gradient(120deg,#7c3aed,#db2777);border-color:#d8b4fe}
+.mamu-call-demo{text-align:center}.mamu-call-demo-icon,.mamu-ended-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#0891b2,#db2777)}
+.mamu-ended-screen{position:fixed;z-index:110;inset:0;max-width:none;overflow:auto;padding:28px 18px;background:radial-gradient(ellipse at 50% 0%,#45215d,#0b0912 62%)}
+.mamu-ended-card{width:min(620px,100%);margin:20px auto;padding:24px;border:1px solid #ffffff25;border-radius:24px;background:#171121e8;text-align:center}
+.mamu-ended-card h2{font-size:34px;margin:8px 0}.mamu-ended-card>p{color:#c6b9d1;font-size:12px}
+.mamu-call-duration{display:grid;gap:5px;width:180px;margin:18px auto 26px;padding:13px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff08}
+.mamu-call-duration small{color:#b5a9c1;font-size:10px}.mamu-call-duration strong{font-size:24px;font-variant-numeric:tabular-nums}
+.mamu-ended-card h3{font-size:15px;margin:10px 0 14px}.mamu-suggestion-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 20px}
+.mamu-suggestion-grid .mamu-live-media{aspect-ratio:3/4}.mamu-suggestion-grid .mamu-suggestion b{display:block;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.mamu-header-language{padding:5px 8px}
+.mamu-membership-section{padding-top:28px}
+@media(max-width:760px){.mamu-live-experience{padding:35px 16px 112px}.mamu-feed-top h2{font-size:32px}.mamu-filter-rail{display:flex;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:none}.mamu-filter{flex:0 0 auto;min-width:76px;padding:0 13px}.mamu-smart-toolbar{align-items:flex-start;flex-direction:column}.mamu-live-grid{gap:10px}.mamu-live-card{padding:7px;border-radius:16px}.mamu-card-title{font-size:11px}.mamu-card-actions{gap:6px;padding-top:8px}.mamu-card-actions button{min-height:38px;font-size:9px}.mamu-phone-preview{height:60vh;min-height:400px}.mamu-preview-screen{padding:8px 12px 24px}.mamu-suggestion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mamu-suggestion-grid .mamu-live-media{aspect-ratio:4/3}.mamu-header-language{order:2}}
+@media(max-width:390px){.mamu-live-experience{padding-left:11px;padding-right:11px}.mamu-live-grid{gap:7px}.mamu-live-card{padding:5px}.mamu-card-actions button span{display:none}.mamu-card-actions button{min-height:36px}.mamu-phone-preview{min-height:370px}.mamu-mini-suggestions{grid-template-columns:repeat(2,minmax(0,1fr))}.mamu-mini-suggestions .mamu-live-media{aspect-ratio:16/9}}
