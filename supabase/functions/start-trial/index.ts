@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  const {data:used}=await db.from("device_profiles").select("user_id,trial_ends_at").eq("device_hash",deviceHash).maybeSingle();
  if(used&&used.user_id!==userId)return reply({status:"trial_already_used_on_device",trial_ends_at:used.trial_ends_at,new_trial:false},409);
  const {data:cfg}=await db.from("app_settings").select("value").eq("key","trial_days").maybeSingle();
- const days=Number(cfg?.value??7),trialDays=Number.isFinite(days)&&days>=1&&days<=14?days:7;
+ const days=Number(cfg?.value??7),trialDays=Number.isFinite(days)&&days>=1&&days<=365?days:7;
  const start=new Date(),end=new Date(start.getTime()+trialDays*86400000);
  const row={user_id:userId,device_hash:deviceHash,platform:body.platform,app_version:(body.app_version??"").slice(0,32),trial_started_at:start.toISOString(),trial_ends_at:end.toISOString(),trial_plan:"pro",trial_consumed_at:start.toISOString(),last_seen_at:start.toISOString()};
  const result=existing
