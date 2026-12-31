@@ -72,7 +72,7 @@ class MamuWallpaperService : WallpaperService() {
             visibleNow = visible
             if (visible) {
                 handler.removeCallbacks(refreshTask)
-                handler.postDelayed(refreshTask, 24L * 60L * 60L * 1000L)
+                handler.post(refreshTask)
                 val current = player
                 if (current != null && playerPrepared) {
                     try { if (!current.isPlaying) current.start() } catch (_: IllegalStateException) { loadMotionOrAnimate() }
