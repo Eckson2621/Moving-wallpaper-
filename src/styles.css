@@ -156,3 +156,13 @@
 @media(max-width:460px){.wallpaper-rail>.wall{flex-basis:78vw}.wallpaper-rail .art{height:360px}.collection-heading{align-items:flex-start;flex-direction:column}.collection-back{padding:8px 12px}}
 
 .collection-plans{margin:12px 0 28px;padding:18px;border:1px solid #d7adf533;border-radius:16px;background:#21192d}.collection-plans>.eyebrow{display:block;margin-bottom:8px}.collection-plans .plans{max-width:none;padding:10px 0 0}.collection-plans .plans .heading{margin:0}.collection-plans .plans .heading h2{font-size:27px}.collection-plans .plansGrid{max-width:none;margin:18px 0;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.collection-plans .plan-card{min-width:0}.collection-plans .payment-form{max-width:620px}.collection-plans .plan-footnote{margin-bottom:0}@media(max-width:800px){.collection-plans .plansGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Super Admin wallpaper import workspace */
+.super-admin-import>p{max-width:850px;color:var(--muted);font-size:12px;line-height:1.75}
+.super-admin-import-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}
+.super-admin-import .btn{margin:8px 0 12px}
+.super-admin-import .admin-list h3{font-size:15px;margin:18px 0 8px}
+.super-admin-import-error{color:#ffaaa8!important;white-space:normal;overflow-wrap:anywhere}
+.super-admin-import-ok{color:#a8e6c0;font-size:10px;white-space:nowrap}
+.super-admin-import-failed{color:#ffaaa8;font-size:10px;white-space:nowrap}
+@media(max-width:700px){.super-admin-import-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.super-admin-import .admin-row{align-items:flex-start;flex-direction:column}}
