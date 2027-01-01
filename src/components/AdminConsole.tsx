@@ -39,7 +39,42 @@ export default function AdminConsole(){
  const requestPasswordReset=async()=>{if(!supabase||!email.trim()){setMessage("Weka email ya akaunti kwanza.");return}setSaving(true);const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:`${window.location.origin}/admin`});setMessage(error?error.message:"Ikiwa akaunti hii inaruhusiwa kupokea barua pepe, kiungo cha kuweka nenosiri jipya kitatumwa. Fungua kiungo hicho kwenye kifaa hiki.");setSaving(false)};
  const updatePassword=async()=>{if(!supabase||newPassword.length<8){setMessage("Nenosiri jipya liwe na angalau herufi 8.");return}setSaving(true);const {error}=await supabase.auth.updateUser({password:newPassword});if(error){setMessage(error.message);setSaving(false);return}setPassword("");setNewPassword("");setRecoveryMode(false);setMessage("Nenosiri limebadilishwa. Sasa unaweza kuendelea kutumia MAMU Admin.");const {data}=await supabase.auth.getUser();if(data.user)await load(data.user.id);setSaving(false)};
  const importAfrica=async()=>{if(!supabase)return;setSaving(true);let startIndex=0;let imported=0;let already=0;let failed=0;let total=0;try{do{setMessage(`Inaingiza video za Afrika kama drafts... hatua ${Math.floor(startIndex/3)+1}.`);const {data,error}=await supabase.functions.invoke("import-african-nature-wallpaper",{body:{start_index:startIndex}});if(error)throw error;if(!data||typeof data.next_index!=="number")throw new Error("Jibu la importer halijakamilika.");imported+=Number(data.imported??0);already+=Number(data.already_present??0);failed+=Number(data.failed??0);total=Number(data.total??0);startIndex=data.next_index;if(data.results?.length){const failedItems=data.results.filter((x:any)=>x.status==="failed");if(failedItems.length)console.warn("MAMU import failures:",failedItems)}}while(startIndex<total);setMessage(`Uingizaji umekamilika: ${imported} mpya, ${already} tayari zilikuwepo, ${failed} zimeshindwa. Zote mpya zimehifadhiwa kama drafts; hakiki kabla ya kuchapisha.`);if(session?.user)await load(session.user.id)}catch(error){setMessage(`Uingizaji umeshindwa: ${error instanceof Error?error.message:String(error)}. Fungua tena uingizaji; mfumo huruka video zilizokwishaingizwa.`)}finally{setSaving(false)}};
- const inferImageCategory=(name:string)=>{const value=name.toLowerCase();const rules:[string,string[]][]=[["african-wildlife",["simba","tembo","ndovu","twiga","chui","duma","flamingo","wanyama","wildlife","elephant","lion","giraffe","zebra","rhino","ngorongoro","serengeti"]],["african-mountains-volcanoes",["kilimanjaro","meru","mlima","volcano","mountain"]],["african-oceans-coasts",["zanzibar","bahari","pwani","beach","dhow","ocean","sea","island"]],["african-tourism",["utalii","tourism","stone town","national park"]],["african-history",["historia","history","urithi","heritage"]],["african-values",["utamaduni","culture","maadili","traditional"]],["romance",["mapenzi","love","romance","couple","wedding"]],["motivation",["motisha","motivation","success","inspiration"]],["luxury",["gari","car","luxury","supercar"]],["african-landscapes",["mandhari","landscape","savanna","crater","waterfall"]],["african-forests-plants",["msitu","forest","tree","plant","flowers"]],["african-skies-weather",["anga","sky","sunset","sunrise","cloud"]]];const hit=rules.find(([,words])=>words.some(word=>value.includes(word)));return cats.find(cat=>cat.slug===(hit?.[0]??"abstract"))?.id??cats.find(cat=>cat.slug==="nature")?.id??cats[0]?.id??""};
+ const inferImageMetadata=(name:string)=>{const value=name.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");const rules:[string,string[]][]=[
+  ["african-wildlife",["simba","tembo","ndovu","twiga","chui","duma","flamingo","wanyama","wildlife","elephant","lion","giraffe","zebra","rhino","ngorongoro","serengeti","safari"]],
+  ["african-mountains-volcanoes",["kilimanjaro","meru","mlima","volcano","mountain"]],
+  ["african-oceans-coasts",["zanzibar","bahari","pwani","beach","dhow","ocean","sea","island","fukwe"]],
+  ["african-waterways",["mto","mito","ziwa","maziwa","maporomoko","waterfall","river","lake","falls"]],
+  ["african-deserts",["jangwa","desert","sahara","sand dunes"]],
+  ["african-forests-plants",["msitu","forest","tree","plant","flowers","maua","greenery"]],
+  ["african-skies-weather",["anga","sky","sunset","sunrise","cloud","mvua","rain","storm","aurora"]],
+  ["african-history",["historia","history","urithi","heritage","uhuru","independence","mfalme","queen","king","warrior"]],
+  ["african-values",["utamaduni","culture","maadili","traditional","tradition","ngoma","mila"]],
+  ["african-tourism",["utalii","tourism","stone town","national park","museum","landmark"]],
+  ["africa-east",["east africa","afrika mashariki"]],
+  ["africa-west",["west africa","afrika magharibi"]],
+  ["africa-north",["north africa","afrika kaskazini"]],
+  ["africa-central",["central africa","afrika ya kati"]],
+  ["africa-south",["southern africa","afrika kusini"]],
+  ["tanzania-dynamic",["tanzania","dar es salaam","arusha","dodoma","mwanza","tanga","zanzibar"]],
+  ["romance",["mapenzi","love","romance","couple","wedding","heart","valentine"]],
+  ["sadness",["huzuni","sad","tears","lonely","grief"]],
+  ["happiness",["furaha","happy","joy","smile","celebration"]],
+  ["motivation",["motisha","motivation","success","inspiration","dream","focus"]],
+  ["heroic",["shujaa","hero","brave","warrior","superhero"]],
+  ["gentle",["upole","calm","peaceful","soft","serene"]],
+  ["female",["mwanamke","woman","female","girl","queen"]],
+  ["male",["mwanaume","man","male","boy","king"]],
+  ["luxury",["gari","car","luxury","supercar","private jet","yacht"]],
+  ["call-screen",["call screen","phone call","caller","simu"]],
+  ["african-landscapes",["mandhari","landscape","savanna","crater","valley","view","sunrise","sunset"]]
+ ];
+ const matched=rules.find(([,words])=>words.some(word=>value.includes(word)));
+ const category=cats.find(cat=>cat.slug===(matched?.[0]??"abstract"))??cats.find(cat=>cat.slug==="nature")??cats[0];
+ const region=value.includes("west africa")||value.includes("ghana")||value.includes("nigeria")?"west":value.includes("north africa")||value.includes("egypt")||value.includes("morocco")?"north":value.includes("central africa")||value.includes("congo")?"central":value.includes("south africa")||value.includes("cape town")?"south":value.includes("africa")||value.includes("tanzania")||value.includes("kenya")||value.includes("uganda")||value.includes("zanzibar")||value.includes("kilimanjaro")?"east":null;
+ const sceneType=matched?.[0]==="african-history"?"history":matched?.[0]==="african-tourism"?"tourism":matched?.[0]==="african-values"?"culture":matched?.[0]==="tanzania-dynamic"?"city":matched?.[0]==="romance"?"emotion":"nature";
+ const tags=name.split(/[,\\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.length>2).slice(0,8);
+ return {categoryId:category?.id??"",regionSlug:region,sceneType,tags};
+ };
  const create=async()=>{
   if(!supabase||!title.trim()||!motionFile||(assetMode==="video"&&!categoryId)){setMessage("Weka jina na chagua picha/video.");return}
   if(assetMode==="video"&&dynamic&&variantQueue.length<2){setMessage("Smart Auto inahitaji angalau video mbili za mazingira tofauti (mfano mchana/usiku au jua/mvua).");return}
@@ -51,7 +86,7 @@ export default function AdminConsole(){
   setSaving(true);
   const safeSlug=(slug.trim()||title.trim()).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"").replace(/-+/g,"-").replace(/^-|-$/g,"")||`wallpaper-${Date.now()}`;
   const isImage=assetMode==="image";
-  const finalCategoryId=isImage?inferImageCategory(title):categoryId;
+  const imageMetadata=isImage?inferImageMetadata(title):null;\n  const finalCategoryId=isImage?imageMetadata?.categoryId??"":categoryId;
   const bucket=isImage?"mamu-posters":"mamu-motion";
   const ext=isImage?(motionFile.type==="image/webp"?"webp":motionFile.type==="image/png"?"png":"jpg"):(motionFile.type==="video/webm"?"webm":"mp4");
   const assetPath=`${safeSlug}/${crypto.randomUUID()}.${ext}`;
@@ -60,7 +95,7 @@ export default function AdminConsole(){
   if(uploaded.error){setMessage(uploaded.error.message);setSaving(false);return}
   if(isImage){finalPoster=supabase.storage.from("mamu-posters").getPublicUrl(assetPath).data.publicUrl}
   else if(posterFile){const pext=posterFile.type==="image/webp"?"webp":posterFile.type==="image/png"?"png":"jpg";const path=`${safeSlug}/${crypto.randomUUID()}.${pext}`;const posterUpload=await supabase.storage.from("mamu-posters").upload(path,posterFile,{upsert:false,contentType:posterFile.type});if(posterUpload.error){await supabase.storage.from(bucket).remove([assetPath]);setMessage(posterUpload.error.message);setSaving(false);return}finalPoster=supabase.storage.from("mamu-posters").getPublicUrl(path).data.publicUrl}
-  const {data:created,error}=await supabase.from("wallpapers").insert({title:title.trim(),slug:safeSlug,description,category_id:finalCategoryId,content_type:isImage?"image":sceneType==="call_theme"?"call_theme":"video",is_call_theme:!isImage&&sceneType==="call_theme",asset_path:assetPath,motion_url:null,preview_url:finalPoster,poster_url:finalPoster,is_dynamic:isImage?false:dynamic,scene_type:isImage?"nature":sceneType,motion_mode:"loop",mood_tags:isImage?[]:tags.split(",").map(x=>x.trim()).filter(Boolean),region_slug:isImage?null:region,country_code:isImage?null:(countryCode||null),location_name:isImage?null:(locationName||null),editorial_note:isImage?null:(editorialSummary||null),is_premium:premium,is_published:false}).select("id").single();
+  const {data:created,error}=await supabase.from("wallpapers").insert({title:title.trim(),slug:safeSlug,description:isImage?`Picha ya wallpaper: ${title.trim()}`:description,category_id:finalCategoryId,content_type:isImage?"image":sceneType==="call_theme"?"call_theme":"video",is_call_theme:!isImage&&sceneType==="call_theme",asset_path:assetPath,motion_url:null,preview_url:finalPoster,poster_url:finalPoster,is_dynamic:isImage?false:dynamic,scene_type:isImage?(imageMetadata?.sceneType??"nature"):sceneType,motion_mode:"loop",mood_tags:isImage?(imageMetadata?.tags??[]):tags.split(",").map(x=>x.trim()).filter(Boolean),region_slug:isImage?(imageMetadata?.regionSlug??null):region,country_code:isImage?null:(countryCode||null),location_name:isImage?null:(locationName||null),editorial_note:isImage?null:(editorialSummary||null),is_premium:premium,is_published:false}).select("id").single();
   let editorialError:string|null=null;
   let variantError:string|null=null;
   if(!error&&created?.id&&(subjectName||editorialSummary||sourceUrl)){
