@@ -161,3 +161,62 @@ jobs:
               });
               core.info(`Uploaded ${name}`);
             }
+
+
+  windows-desktop:
+    name: Build MAMU Super Admin for Windows
+    runs-on: windows-latest
+    needs: android-build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        run: npm run desktop:build:windows
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mamu-super-admin-windows-installer
+          path: dist-desktop/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish Windows installer to stable downloads
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { owner, repo } = context.repo;
+            const tag = 'mamu-latest';
+            const releaseName = 'MAMU – Latest Android and Windows Apps';
+            const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
+            const release = releases.find(item => item.tag_name === tag && !item.draft);
+            if (!release) throw new Error('Stable MAMU release was not published by the Android build.');
+            const files = fs.readdirSync('dist-desktop').filter(name => name.toLowerCase().endsWith('.exe'));
+            if (files.length !== 1) throw new Error(`Expected one Windows installer, found ${files.length}`);
+            const name = files[0];
+            for (const asset of release.assets.filter(item => item.name === name)) {
+              await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+            }
+            await github.rest.repos.updateRelease({
+              owner, repo, release_id: release.id, name: releaseName,
+              body: [
+                'Matoleo ya sasa ya MAMU yaliyotengenezwa kutoka main.',
+                '- MAMU-Wallpaper.apk: programu kuu ya Android.',
+                '- MAMU-Super-Admin.apk: programu ya usimamizi ya Android.',
+                '- ' + name + ': kisakinishi cha MAMU Super Admin kwa Windows 10/11 (64-bit).',
+                'Toleo la Windows hufungua dashboard salama ya MAMU na linahitaji intaneti.'
+              ].join('\\n')
+            });
+            await github.rest.repos.uploadReleaseAsset({
+              owner, repo, release_id: release.id, name,
+              data: fs.readFileSync(path.join('dist-desktop', name)),
+              headers: { 'content-type': 'application/vnd.microsoft.portable-executable' }
+            });
+            core.info('Published Windows installer: ' + name);
