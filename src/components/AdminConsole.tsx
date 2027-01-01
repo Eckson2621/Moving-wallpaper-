@@ -48,7 +48,7 @@ export default function AdminConsole(){
   if(assetMode==="video"&&!validVideo){setMessage("Video lazima iwe MP4/WebM na isiwe zaidi ya 50 MB.");return}
   if(assetMode==="video"&&posterFile&&(!["image/jpeg","image/png","image/webp"].includes(posterFile.type)||posterFile.size>5*1024*1024)){setMessage("Poster iwe JPG/PNG/WebP na isiwe zaidi ya 5 MB.");return}
   setSaving(true);
-  const safeSlug=slug.trim().toLowerCase().replace(/\\s+/g,"-").replace(/[^a-z0-9-]/g,"");
+  const safeSlug=slug.trim().toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"");
   const isImage=assetMode==="image";
   const bucket=isImage?"mamu-posters":"mamu-motion";
   const ext=isImage?(motionFile.type==="image/webp"?"webp":motionFile.type==="image/png"?"png":"jpg"):(motionFile.type==="video/webm"?"webm":"mp4");
