@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "deploy:worker": "wrangler deploy",
     "preview:worker:local": "npm run build && wrangler preview",
-    "deploy:worker:local": "npm run build && wrangler deploy"
+    "deploy:worker:local": "npm run build && wrangler deploy",
+    "desktop:dev": "electron .",
+    "desktop:build:windows": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0",
@@ -26,6 +28,41 @@
     "typescript": "5.9.3",
     "vite": "7.2.2",
     "wrangler": "4.135.0",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.eam.mamu.superadmin.desktop",
+    "productName": "MAMU Super Admin",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "electron/main.cjs",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "MAMU-Super-Admin-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MAMU Super Admin",
+      "runAfterFinish": true
+    }
   }
 }

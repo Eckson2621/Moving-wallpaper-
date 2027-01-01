@@ -45,7 +45,8 @@ The Android APK now loads the same MAMU web feed in a hardened WebView and expos
 
 ## Platform constraints and remaining work
 - **Android:** primary native platform. Catalogue selection and private video playback are connected; Android builds remain a required CI check. Native Smart Auto selects time/weather/region variants using optional approximate location and Open-Meteo. Real Tanzania and pan-African scene videos, physical-device battery/performance testing and release signing remain.
-- **Computers/web:** the web app is built and validated in CI and is the primary computer experience. Continue checking responsive layouts and browser compatibility.
+- **Windows desktop:** a separate MAMU Super Admin installer (`.exe`) is built by CI for Windows 10/11 x64. It opens the existing `/super-admin` dashboard in a hardened desktop window, uses the same Supabase login/role checks and backend, and receives app updates through the hosted service. An internet connection is required; it is not an offline copy of the dashboard.
+- **Computers/web:** the web app remains available in Chrome/Edge and is built and validated in CI. The Windows installer is an additional desktop option, not a replacement for the web app.
 - **iPhone/iOS:** secondary priority. Existing experimental iOS source files are retained, but iOS simulator builds are intentionally excluded from the main CI pipeline so they do not delay Android and web validation. iOS work can continue separately and gradually.
 - **Content:** no production wallpaper video assets have been uploaded yet. MAMU Studio accepts motion video uploads; poster images alone are not enough to publish a wallpaper.
 - **Payments:** Payment destination details are managed privately in MAMU settings. Customers submit a payer phone and transaction reference; Super Admin manually verifies the real transaction before activation. No automated provider verification API is connected.
@@ -69,3 +70,10 @@ Android debug build:
 ```bash
 gradle -p android assembleDebug
 ```
+
+Windows Super Admin installer (build on Windows):
+```bash
+npm install
+npm run desktop:build:windows
+```
+The installer is written to `dist-desktop/`. CI publishes the latest Windows `.exe` beside the Android APKs on the `mamu-latest` GitHub Release.
