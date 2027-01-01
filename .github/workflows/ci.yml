@@ -112,20 +112,52 @@ jobs:
             });
       - name: Publish stable Android download page
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: actions/github-script@v7
+        env:
+          WALLPAPER_APK: release-assets/MAMU-Wallpaper.apk
+          ADMIN_APK: release-assets/MAMU-Super-Admin.apk
         with:
-          tag_name: mamu-latest
-          name: MAMU – Latest Android Apps
-          target_commitish: ${{ github.sha }}
-          prerelease: true
-          make_latest: false
-          overwrite_files: true
-          generate_release_notes: true
-          body: |
-            Hizi ndizo APK za sasa zilizojengwa kutoka main.
-            - MAMU-Wallpaper.apk: programu kuu ya wallpapers.
-            - MAMU-Super-Admin.apk: programu ya usimamizi.
-            Ukurasa huu hubadilishwa kila build mpya ya main inapofanikiwa.
-          files: |
-            release-assets/MAMU-Wallpaper.apk
-            release-assets/MAMU-Super-Admin.apk
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const tag = 'mamu-latest';
+            const releaseName = 'MAMU – Latest Android Apps';
+            const body = [
+              'Hizi ndizo APK za sasa zilizojengwa kutoka main.',
+              '- MAMU-Wallpaper.apk: programu kuu ya wallpapers.',
+              '- MAMU-Super-Admin.apk: programu ya usimamizi.',
+              'Ukurasa huu hubadilishwa kila build mpya ya main inapofanikiwa.'
+            ].join('\\n');
+
+            const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
+            let release = releases.find(item => item.tag_name === tag && !item.draft);
+            if (!release) {
+              const created = await github.rest.repos.createRelease({
+                owner, repo, tag_name: tag, target_commitish: context.sha,
+                name: releaseName, body, draft: false, prerelease: true
+              });
+              release = created.data;
+            }
+
+            for (const duplicate of releases.filter(item => item.tag_name === tag && item.draft && item.id !== release.id)) {
+              await github.rest.repos.deleteRelease({ owner, repo, release_id: duplicate.id });
+            }
+
+            await github.rest.repos.updateRelease({
+              owner, repo, release_id: release.id,
+              name: releaseName, body, draft: false, prerelease: true
+            });
+
+            for (const file of [process.env.WALLPAPER_APK, process.env.ADMIN_APK]) {
+              const name = file.split('/').pop();
+              const existing = (release.assets || []).filter(asset => asset.name === name);
+              for (const asset of existing) {
+                await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              }
+              await github.rest.repos.uploadReleaseAsset({
+                owner, repo, release_id: release.id, name,
+                data: fs.readFileSync(file),
+                headers: { 'content-type': 'application/vnd.android.package-archive' }
+              });
+              core.info(`Uploaded ${name}`);
+            }
