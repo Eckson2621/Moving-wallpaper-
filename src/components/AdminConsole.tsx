@@ -86,7 +86,8 @@ export default function AdminConsole(){
   setSaving(true);
   const safeSlug=(slug.trim()||title.trim()).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9-]/g,"").replace(/-+/g,"-").replace(/^-|-$/g,"")||`wallpaper-${Date.now()}`;
   const isImage=assetMode==="image";
-  const imageMetadata=isImage?inferImageMetadata(title):null;\n  const finalCategoryId=isImage?imageMetadata?.categoryId??"":categoryId;
+  const imageMetadata=isImage?inferImageMetadata(title):null;
+  const finalCategoryId=isImage?imageMetadata?.categoryId??"":categoryId;
   const bucket=isImage?"mamu-posters":"mamu-motion";
   const ext=isImage?(motionFile.type==="image/webp"?"webp":motionFile.type==="image/png"?"png":"jpg"):(motionFile.type==="video/webm"?"webm":"mp4");
   const assetPath=`${safeSlug}/${crypto.randomUUID()}.${ext}`;
