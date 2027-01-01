@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import SuperAdminManagement from "./SuperAdminManagement";
-import { LayoutDashboard, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff, RefreshCw, LogOut, Download } from "lucide-react";
+import { LayoutDashboard, Home, Users, CreditCard, Crown, Image, ShieldCheck, Settings, Menu, X, ExternalLink, Eye, EyeOff, RefreshCw, LogOut, Download } from "lucide-react";
 
 type Device = { user_id: string; email: string | null; platform: string | null; app_version: string | null; trial_started_at: string | null; trial_ends_at: string | null; created_at: string; last_seen_at: string | null };
 type Subscription = { id: string; user_id: string; email: string | null; plan_code: string; amount_tzs: number; status: string; starts_at: string | null; ends_at: string | null; created_at: string };
@@ -273,6 +273,7 @@ export default function SuperAdminDashboard() {
       {sidebarOpen ? <button className="super-admin-sidebar-backdrop" aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}/> : null}
       <aside className={`super-admin-sidebar ${sidebarOpen ? "is-open" : ""}`}>
         <div className="super-admin-sidebar-heading"><span>MAIN MENU</span><button aria-label="Funga menyu" onClick={() => setSidebarOpen(false)}><X size={17}/></button></div>
+        <button className={tab === "overview" ? "selected" : ""} aria-current={tab === "overview" ? "page" : undefined} onClick={() => {setTab("overview");setMessage("Umerudi kwenye Dashboard kuu ya Super Admin.");setSidebarOpen(false);window.scrollTo({top:0,behavior:"smooth"})}}><Home size={18}/> <span>Dashboard ya Mwanzo</span></button>
         <button className={tab === "overview" ? "selected" : ""} onClick={() => {setTab("overview");setMessage("Muhtasari wa mfumo.");setSidebarOpen(false)}}><LayoutDashboard size={18}/> <span>Muhtasari</span></button>
         <button className={tab === "devices" ? "selected" : ""} onClick={() => {setTab("devices");setMessage("Orodha ya watumiaji na vifaa.");setSidebarOpen(false)}}><Users size={18}/> <span>Watumiaji na vifaa</span></button>
         <button className={tab === "subscriptions" ? "selected" : ""} onClick={() => {setTab("subscriptions");setMessage("Mipango na subscriptions za MAMU.");setSidebarOpen(false)}}><Crown size={18}/> <span>Subscriptions</span></button>
