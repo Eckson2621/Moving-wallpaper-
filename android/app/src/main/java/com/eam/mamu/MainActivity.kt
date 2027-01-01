@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun applyWallpaper(wallpaperId: String, motionUrl: String) {
+        fun applyWallpaper(wallpaperId: String, motionUrl: String, weatherCondition: String?) {
             if (wallpaperId.isBlank() || motionUrl.isBlank()) return
             val uri = Uri.parse(motionUrl)
             val validMotionUrl = uri.scheme == "https" &&
@@ -132,7 +132,8 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Kiungo cha video si salama au hakipo sahihi.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
                 }
-                MamuWallpaperService.setMotionUrl(applicationContext, motionUrl, wallpaperId, "unknown")
+                val safeWeather = weatherCondition?.lowercase()?.takeIf { it in VALID_WEATHER_CONDITIONS } ?: "unknown"
+                MamuWallpaperService.setMotionUrl(applicationContext, motionUrl, wallpaperId, safeWeather)
                 Toast.makeText(this@MainActivity, "Thibitisha MAMU kwenye Android Live Wallpaper Picker.", Toast.LENGTH_LONG).show()
                 openWallpaperPicker()
             }
@@ -163,5 +164,6 @@ class MainActivity : Activity() {
         private const val SUPABASE_HOST = "atxnwuwdvpkatewpgzft.supabase.co"
         private const val APP_HOST = "mamu.eckson.workers.dev"
         private const val APP_URL = "https://mamu.eckson.workers.dev"
+        private val VALID_WEATHER_CONDITIONS = setOf("clear", "cloudy", "rain", "storm", "fog", "unknown")
     }
 }
