@@ -18,9 +18,9 @@ Deno.serve(async(req:Request)=>{
  const {data:restriction,error:restrictionError}=await db.from("account_restrictions").select("is_suspended").eq("user_id",u.user.id).maybeSingle();
  if(restrictionError)return reply({error:"account_status_check_failed"},500);
  if(restriction?.is_suspended)return reply({error:"account_suspended"},403);
- const {data:used}=await db.from("device_profiles").select("user_id").eq("device_hash",hashValue).maybeSingle();
+ const {data:used}=await db.from("device_profiles").select("user_id,timezone_name").eq("device_hash",hashValue).maybeSingle();
  if(used&&used.user_id!==u.user.id)return reply({error:"device_already_registered"},409);
- if(used){const {error}=await db.from("device_profiles").update({last_seen_at:new Date().toISOString(),platform:body.platform,app_version:(body.app_version??"").slice(0,32),timezone_name:(body.timezone_name??"").slice(0,80)}).eq("user_id",u.user.id);if(error)return reply({error:"device_update_failed"},500)}
+ if(used){const {error}=await db.from("device_profiles").update({last_seen_at:new Date().toISOString(),platform:body.platform,app_version:(body.app_version??"").slice(0,32),timezone_name:used.timezone_name??(body.timezone_name??"").slice(0,80)}).eq("user_id",u.user.id);if(error)return reply({error:"device_update_failed"},500)}
  else {const {error}=await db.from("device_profiles").insert({user_id:u.user.id,device_hash:hashValue,platform:body.platform,app_version:(body.app_version??"").slice(0,32),timezone_name:(body.timezone_name??"").slice(0,80),last_seen_at:new Date().toISOString()});if(error)return reply({error:"device_register_failed"},409)}
  return reply({status:"registered",platform:body.platform});
 });
