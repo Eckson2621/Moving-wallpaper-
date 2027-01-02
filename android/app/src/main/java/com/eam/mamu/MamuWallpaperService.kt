@@ -2,6 +2,9 @@ package com.eam.mamu
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -14,11 +17,13 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import java.util.Calendar
+import java.net.URL
 import kotlin.math.sin
 
 class MamuWallpaperService : WallpaperService() {
@@ -29,6 +34,9 @@ class MamuWallpaperService : WallpaperService() {
         private var visibleNow = false
         private var player: MediaPlayer? = null
         private var playerPrepared = false
+        private var wallpaperBitmap: Bitmap? = null
+        private var loadedImageUrl: String? = null
+        private var imageLoadJob: Job? = null
         private val startedAt = SystemClock.elapsedRealtime()
         private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -39,6 +47,10 @@ class MamuWallpaperService : WallpaperService() {
                 val prefs = this@MamuWallpaperService.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE)
                 val selectedId = prefs.getString("wallpaper_id", null)
                 val weatherCondition = prefs.getString("weather_condition", "unknown") ?: "unknown"
+                if (prefs.getString("media_type", "video") == "image") {
+                    handler.postDelayed(this, 24L * 60L * 60L * 1000L)
+                    return
+                }
                 if (!selectedId.isNullOrBlank()) {
                     refreshScope.launch {
                         try {
@@ -88,7 +100,14 @@ class MamuWallpaperService : WallpaperService() {
 
         private fun loadMotionOrAnimate() {
             if (!visibleNow || !surfaceHolder.surface.isValid) return
-            val url = getSharedPreferences("mamu_wallpaper", MODE_PRIVATE).getString("motion_url", null)
+            val prefs = getSharedPreferences("mamu_wallpaper", MODE_PRIVATE)
+            val imageUrl = prefs.getString("image_url", null)
+            if (!imageUrl.isNullOrBlank() && prefs.getString("media_type", "video") == "image") {
+                loadStaticImage(imageUrl)
+                return
+            }
+            releaseImage()
+            val url = prefs.getString("motion_url", null)
             if (url.isNullOrBlank()) {
                 startFallback()
                 return
@@ -117,6 +136,76 @@ class MamuWallpaperService : WallpaperService() {
                 releasePlayer()
                 startFallback()
             }
+        }
+
+        private fun loadStaticImage(url: String) {
+            releasePlayer()
+            if (loadedImageUrl == url && wallpaperBitmap != null) {
+                drawStaticImage()
+                return
+            }
+            imageLoadJob?.cancel()
+            imageLoadJob = refreshScope.launch {
+                try {
+                    val connection = URL(url).openConnection().apply {
+                        connectTimeout = 15000
+                        readTimeout = 20000
+                        useCaches = true
+                    }
+                    val decoded = connection.getInputStream().use { BitmapFactory.decodeStream(it) }
+                        ?: throw IllegalStateException("Picha haikuweza kusomwa")
+                    handler.post {
+                        if (!visibleNow || !surfaceHolder.surface.isValid) {
+                            decoded.recycle()
+                        } else {
+                            releaseImage()
+                            wallpaperBitmap = decoded
+                            loadedImageUrl = url
+                            drawStaticImage()
+                        }
+                    }
+                } catch (_: Exception) {
+                    handler.post { if (visibleNow) startFallback() }
+                }
+            }
+        }
+
+        private fun drawStaticImage() {
+            if (!visibleNow || !surfaceHolder.surface.isValid) return
+            val bitmap = wallpaperBitmap ?: return
+            var canvas: Canvas? = null
+            try {
+                canvas = surfaceHolder.lockCanvas()
+                if (canvas != null) {
+                    canvas.drawColor(Color.BLACK)
+                    val scale = maxOf(
+                        canvas.width.toFloat() / bitmap.width.toFloat(),
+                        canvas.height.toFloat() / bitmap.height.toFloat()
+                    )
+                    val matrix = Matrix().apply {
+                        setScale(scale, scale)
+                        postTranslate(
+                            (canvas.width - bitmap.width * scale) / 2f,
+                            (canvas.height - bitmap.height * scale) / 2f
+                        )
+                    }
+                    canvas.drawBitmap(bitmap, matrix, paint)
+                }
+            } catch (_: Exception) {
+                // Android may destroy the wallpaper surface during screen transitions.
+            } finally {
+                if (canvas != null) {
+                    try { surfaceHolder.unlockCanvasAndPost(canvas) } catch (_: Exception) { }
+                }
+            }
+        }
+
+        private fun releaseImage() {
+            imageLoadJob?.cancel()
+            imageLoadJob = null
+            wallpaperBitmap?.let { if (!it.isRecycled) it.recycle() }
+            wallpaperBitmap = null
+            loadedImageUrl = null
         }
 
         private fun startFallback() {
@@ -212,13 +301,30 @@ class MamuWallpaperService : WallpaperService() {
             handler.removeCallbacks(frameTask)
             refreshScope.cancel()
             releasePlayer()
+            releaseImage()
             super.onDestroy()
         }
     }
 
     companion object {
         fun setMotionUrl(context: Context, url: String, wallpaperId: String? = null, weatherCondition: String = "unknown") {
-            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit().putString("motion_url", url).putString("wallpaper_id", wallpaperId).putString("weather_condition", weatherCondition).apply()
+            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit()
+                .putString("media_type", "video")
+                .putString("motion_url", url)
+                .remove("image_url")
+                .putString("wallpaper_id", wallpaperId)
+                .putString("weather_condition", weatherCondition)
+                .apply()
+        }
+
+        fun setImageUrl(context: Context, url: String, wallpaperId: String) {
+            context.applicationContext.getSharedPreferences("mamu_wallpaper", Context.MODE_PRIVATE).edit()
+                .putString("media_type", "image")
+                .putString("image_url", url)
+                .remove("motion_url")
+                .putString("wallpaper_id", wallpaperId)
+                .putString("weather_condition", "unknown")
+                .apply()
         }
     }
 }
