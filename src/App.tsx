@@ -56,6 +56,8 @@ export default function App() {
   const [trialStatus,setTrialStatus] = useState("checking");
   const [subscriptionEndsAt,setSubscriptionEndsAt] = useState<string|null>(null);
   const [currentPlan,setCurrentPlan] = useState<string>("free");
+  const [freePlanSelected,setFreePlanSelected] = useState(()=>{try{return window.localStorage.getItem("mamu.plan.choice")==="free"}catch{return false}});
+  const chooseFreePlan=()=>{setFreePlanSelected(true);try{window.localStorage.setItem("mamu.plan.choice","free");window.localStorage.setItem("mamu.plan.choice.at",String(Date.now()))}catch{}};
   const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(null);
   const [isInstalled,setIsInstalled] = useState(()=>window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone === true);
   const [installHint,setInstallHint] = useState<string|null>(null);
@@ -151,12 +153,15 @@ export default function App() {
         client.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,content_type,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         client.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         client.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
-        client.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
+        client.from("subscriptions").select("plan_code,ends_at,status,created_at").eq("status","active").order("created_at",{ascending:false})
       ]);
       if(!active)return;
       if(t.data?.value)setTrial(Number(t.data.value));
       const activeSubscription=s.data?.find((x:any)=>x.plan_code==="pro_lifetime"&&x.ends_at==null || ["monthly","yearly","pro_monthly","pro_yearly"].includes(x.plan_code)&&!!x.ends_at&&new Date(x.ends_at).getTime()>Date.now());
-      const hasProAccess=hasTrialAccess||!!activeSubscription;
+      let freeChoice=(()=>{try{return window.localStorage.getItem("mamu.plan.choice")==="free"}catch{return false}})();
+      const freeChoiceAt=(()=>{try{return Number(window.localStorage.getItem("mamu.plan.choice.at")??0)}catch{return 0}})();
+      if(activeSubscription?.created_at&&new Date(activeSubscription.created_at).getTime()>freeChoiceAt){freeChoice=false;try{window.localStorage.removeItem("mamu.plan.choice");window.localStorage.removeItem("mamu.plan.choice.at")}catch{};setFreePlanSelected(false)}
+      const hasProAccess=!freeChoice&&(hasTrialAccess||!!activeSubscription);
       if(activeSubscription){setCurrentPlan(activeSubscription.plan_code??"free");setSubscriptionEndsAt(activeSubscription.ends_at??null)}
       if(w.data){const freeIds=new Set(w.data.filter((item:Wallpaper)=>!item.is_premium).slice(0,30).map((item:Wallpaper)=>item.id));const allowed=hasProAccess?w.data:w.data.filter((item:Wallpaper)=>!item.is_premium&&freeIds.has(item.id));const cards=await Promise.all(allowed.map(async(item:Wallpaper)=>{let motion=item.motion_url??null;const mediaType:"image"|"video"|"call_theme"=item.content_type==="image"?"image":item.content_type==="call_theme"?"call_theme":"video";if(mediaType!=="image"&&!motion&&item.asset_path){const signed=await client.storage.from("mamu-motion").createSignedUrl(item.asset_path,604800);motion=signed.data?.signedUrl??null;}const slug=c.data?.find((x:Category)=>x.id===item.category_id)?.slug??"abstract";return{id:item.id,title:item.title,description:item.description,cat:slug,preview:item.preview_url??item.poster_url??null,motion,mediaType,premium:item.is_premium,dynamic:!!item.is_dynamic,callTheme:!!item.is_call_theme,tone:toneMap[slug]??"neon",tags:item.mood_tags??[]}}));setWalls(cards)}
       if(v.data){const grouped:Record<string,MotionVariant[]>={};for(const raw of v.data as (MotionVariant & {wallpaper_id:string})[]){let row=raw;if(!row.asset_path.startsWith("https://")){const signed=await client.storage.from("mamu-motion").createSignedUrl(row.asset_path,604800);if(signed.data?.signedUrl)row={...row,asset_path:signed.data.signedUrl}}if(row.poster_path&&!row.poster_path.startsWith("https://")){const poster=client.storage.from("mamu-posters").getPublicUrl(row.poster_path);row={...row,poster_path:poster.data.publicUrl}}(grouped[row.wallpaper_id]??=[]).push(row)}setVariants(grouped)}
@@ -182,7 +187,7 @@ export default function App() {
     return()=>window.clearInterval(timer);
   },[locationEnabled,refreshLocalWeather]);
   const paidAccess=currentPlan==="pro_lifetime"&&!subscriptionEndsAt||(["monthly","yearly","pro_monthly","pro_yearly"].includes(currentPlan)&&!!subscriptionEndsAt&&new Date(subscriptionEndsAt).getTime()>Date.now());
-  const hasPremiumAccess=paidAccess||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now());
+  const hasPremiumAccess=!freePlanSelected&&(paidAccess||(trialStatus==="trial_active"&&!!trialEndsAt&&new Date(trialEndsAt).getTime()>Date.now()));
   const context={hour:mode==="smart_auto"?new Date().getHours():12,weather:mode==="smart_auto"?weather:"unknown" as WeatherKind,regionCode:mode==="smart_auto"?region:null};
   if (window.location.pathname === "/admin") return <AdminConsole/>;
   if (window.location.pathname === "/super-admin") return <SuperAdminDashboard/>;
@@ -213,7 +218,7 @@ export default function App() {
         {!africaContext.length?<p className="empty">{language==="SW"?"Maarifa ya eneo lako yataonekana hapa pindi muunganisho wa taarifa utakapopatikana.":"Regional insights will appear here when the content service is available."}</p>:null}
         <small className="meta">Muktadha hupangwa upya unapofungua programu na hurejelewa tena kila saa 24. Muhtasari wa nchi huletwa kutoka Wikipedia kama rejea ya ziada; taarifa za maadili na urithi hubaki chini ya uhariri na uhakiki wa vyanzo. Engine hutumia nchi/eneo linalokadiriwa kutoka timezone ya kifaa, si GPS sahihi. {africaContextUpdatedAt ? "Taarifa zimeletwa " + new Date(africaContextUpdatedAt).toLocaleString() + "." : ""}</small>
       </section>
-      <section className="section mamu-membership-section" id="plans"><div className="heading"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>{language==="SW"?"Chagua mpango wako":"Choose your plan"}</h2><p>{language==="SW"?"Fungua wallpapers na vipengele vya ziada vya MAMU.":"Unlock more wallpapers and MAMU features."}</p></div></div><SubscriptionPlans/></section><section className="trial"><div><span className="eyebrow">START YOUR JOURNEY</span><h2>{language==="SW"?<>Chagua Pro,<br/><em>pata siku 14 za kujaribu.</em></>:<>Choose Pro,<br/><em>try it free for 14 days.</em></>}</h2><p>{language==="SW"?"Jaribu wallpapers na vipengele vya Pro kabla ya kuchagua malipo.":"Explore Pro wallpapers and features before choosing a plan."}</p></div><button className="btn" onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>{language==="SW"?"Tazama mipango":"See membership"} <ArrowRight/></button></section>
+      <section className="section mamu-membership-section" id="plans"><div className="heading"><div><span className="eyebrow">MAMU MEMBERSHIP</span><h2>{language==="SW"?"Chagua mpango wako":"Choose your plan"}</h2><p>{language==="SW"?"Fungua wallpapers na vipengele vya ziada vya MAMU.":"Unlock more wallpapers and MAMU features."}</p></div></div><SubscriptionPlans isFreeSelected={freePlanSelected} onChooseFree={chooseFreePlan}/></section><section className="trial"><div><span className="eyebrow">START YOUR JOURNEY</span><h2>{language==="SW"?<>Chagua Pro,<br/><em>pata siku 14 za kujaribu.</em></>:<>Choose Pro,<br/><em>try it free for 14 days.</em></>}</h2><p>{language==="SW"?"Jaribu wallpapers na vipengele vya Pro kabla ya kuchagua malipo.":"Explore Pro wallpapers and features before choosing a plan."}</p></div><button className="btn" onClick={()=>document.getElementById("plans")?.scrollIntoView({behavior:"smooth"})}>{language==="SW"?"Tazama mipango":"See membership"} <ArrowRight/></button></section>
       
     </main><footer><b>✦ MAMU</b><span>{language==="SW"?"Android · Hakiki ya simu · iOS bado inaendelea":"Android · Call preview · iOS support is still in progress"}</span><span><a href="/privacy.html">Faragha</a> · <a href="/terms.html">Masharti</a> · <a href="/admin">Admin</a></span></footer>
 
