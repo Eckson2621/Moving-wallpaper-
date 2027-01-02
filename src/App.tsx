@@ -153,7 +153,7 @@ export default function App() {
         client.from("wallpapers").select("id,title,description,preview_url,poster_url,motion_url,asset_path,content_type,category_id,is_premium,is_dynamic,is_call_theme,mood_tags").eq("is_published",true).order("sort_order"),
         client.from("app_settings").select("value").eq("key","trial_days").maybeSingle(),
         client.from("wallpaper_motion_variants").select("wallpaper_id,variant_code,asset_path,poster_path,time_windows,weather_conditions,region_codes,priority,is_active").eq("is_active",true),
-        client.from("subscriptions").select("plan_code,ends_at,status").eq("status","active").order("created_at",{ascending:false})
+        client.from("subscriptions").select("plan_code,ends_at,status,created_at").eq("status","active").order("created_at",{ascending:false})
       ]);
       if(!active)return;
       if(t.data?.value)setTrial(Number(t.data.value));
