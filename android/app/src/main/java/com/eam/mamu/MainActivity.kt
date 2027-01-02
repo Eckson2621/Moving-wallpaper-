@@ -140,6 +140,24 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun applyStaticWallpaper(wallpaperId: String, imageUrl: String) {
+            if (wallpaperId.isBlank() || imageUrl.isBlank()) return
+            val uri = Uri.parse(imageUrl)
+            val validImageUrl = uri.scheme == "https" &&
+                uri.host == SUPABASE_HOST &&
+                uri.path?.contains("/storage/v1/object/public/mamu-posters/") == true
+            runOnUiThread {
+                if (!validImageUrl) {
+                    Toast.makeText(this@MainActivity, "Kiungo cha picha si salama au hakipo sahihi.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                MamuWallpaperService.setImageUrl(applicationContext, imageUrl, wallpaperId)
+                Toast.makeText(this@MainActivity, "Thibitisha picha ya MAMU kwenye Android Live Wallpaper Picker.", Toast.LENGTH_LONG).show()
+                openWallpaperPicker()
+            }
+        }
+
+        @JavascriptInterface
         fun openSystemWallpaperPicker() {
             runOnUiThread { openWallpaperPicker() }
         }
