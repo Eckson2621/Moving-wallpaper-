@@ -72,7 +72,7 @@ export default function AdminConsole(){
  const category=cats.find(cat=>cat.slug===(matched?.[0]??"abstract"))??cats.find(cat=>cat.slug==="nature")??cats[0];
  const region=value.includes("west africa")||value.includes("ghana")||value.includes("nigeria")?"west":value.includes("north africa")||value.includes("egypt")||value.includes("morocco")?"north":value.includes("central africa")||value.includes("congo")?"central":value.includes("south africa")||value.includes("cape town")?"south":value.includes("africa")||value.includes("tanzania")||value.includes("kenya")||value.includes("uganda")||value.includes("zanzibar")||value.includes("kilimanjaro")?"east":null;
  const sceneType=matched?.[0]==="african-history"?"history":matched?.[0]==="african-tourism"?"tourism":matched?.[0]==="african-values"?"culture":matched?.[0]==="tanzania-dynamic"?"city":matched?.[0]==="romance"?"emotion":"nature";
- const tags=name.split(/[,\\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.length>2).slice(0,8);
+ const tags=name.split(/[,\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.length>2).slice(0,8);
  return {categoryId:category?.id??"",regionSlug:region,sceneType,tags};
  };
  const create=async()=>{
