@@ -85,12 +85,8 @@ class MamuWallpaperService : WallpaperService() {
             if (visible) {
                 handler.removeCallbacks(refreshTask)
                 handler.post(refreshTask)
-                val current = player
-                if (current != null && playerPrepared) {
-                    try { if (!current.isPlaying) current.start() } catch (_: IllegalStateException) { loadMotionOrAnimate() }
-                } else {
-                    loadMotionOrAnimate()
-                }
+                // Re-read the selected media type so switching from video to image (or back) takes effect immediately.
+                loadMotionOrAnimate()
             } else {
                 handler.removeCallbacks(refreshTask)
                 handler.removeCallbacks(frameTask)
@@ -139,6 +135,7 @@ class MamuWallpaperService : WallpaperService() {
         }
 
         private fun loadStaticImage(url: String) {
+            handler.removeCallbacks(frameTask)
             releasePlayer()
             if (loadedImageUrl == url && wallpaperBitmap != null) {
                 drawStaticImage()
